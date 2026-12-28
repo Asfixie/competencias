@@ -905,7 +905,7 @@
 
   <script>
     const CONFIG_APP = {
-      API_URL: '', // Cole aqui a URL /exec do seu Google Apps Script
+      API_URL: 'https://script.google.com/macros/s/AKfycbza64iqAM9HGybykMzJPKBOTy8AtGGpFmMl4u8R3AxujvKA-cnkg2Ee4A9zZ52hYGbM/exec', // URL /exec do seu Google Apps Script
       EMPRESA_NOME_PADRAO: 'Minha Imobiliária',
       EMPRESA_LOGO_PADRAO: '' // Opcional: data:image/... ou URL https://
     };
@@ -1559,7 +1559,7 @@
               if (idx !== -1) placas[idx] = res.placa || Object.assign(placas[idx], payload);
               highlightId = id;
             } else {
-              const res = await apiCall({ action: 'criar', placa: payload });
+              const res = await apiCall({ action: 'criar', token: gestorToken, placa: payload });
               if (!res || !res.ok) throw new Error((res && res.error) || 'Erro ao criar.');
               placas.unshift(res.placa);
               highlightId = res.placa.id;
