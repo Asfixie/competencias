@@ -1,1322 +1,2183 @@
 <!DOCTYPE html>
-<html lang="pt-BR" class="dark">
+<html lang="pt-BR">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Matriz Hexagonal de Desempenho dos Corretores</title>
-  
-  <!-- Fonts & Icons -->
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-  
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  
-  <!-- Chart.js -->
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Plus Jakarta Sans', 'sans-serif'],
-          },
-          colors: {
-            brand: {
-              50: '#f0f7ff',
-              100: '#e0effe',
-              500: '#2563eb',
-              600: '#1d4ed8',
-              900: '#0f172a',
-            },
-            accent: {
-              gold: '#f59e0b',
-              emerald: '#10b981',
-              cyan: '#06b6d4',
-              rose: '#f43f5e'
-            }
-          }
-        }
-      }
-    }
-  </script>
-
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Controle Semanal de Placas</title>
+  <style id="dynamicPrintPageStyle">@page { size: A4 landscape; margin: 10mm; }</style>
   <style>
-    body {
-      background-color: #0b0f19;
-      color: #f8fafc;
-      font-family: 'Plus Jakarta Sans', sans-serif;
-    }
-    
-    .glass-card {
-      background: rgba(17, 24, 39, 0.75);
-      backdrop-filter: blur(12px);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-    }
-    
-    .glass-card-hover {
-      transition: all 0.25s ease-in-out;
-    }
-    .glass-card-hover:hover {
-      border-color: rgba(59, 130, 246, 0.4);
-      transform: translateY(-2px);
-      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5);
+    /* =====================================================================
+       DESIGN SYSTEM — AZUL (#0B3C74 / #1D4ED8) E AMARELO (#FACC15 / #EAB308)
+       ===================================================================== */
+    :root {
+      --blue-dark: #0B3C74;
+      --blue-main: #1D4ED8;
+      --blue-hover: #1E40AF;
+      --blue-soft: #DBEAFE;
+      --blue-tint: #EFF6FF;
+      --yellow-main: #FACC15;
+      --yellow-dark: #EAB308;
+      --yellow-soft: #FEF9C3;
+      --yellow-border: #FDE047;
+      --bg-page: #F1F5F9;
+      --bg-card: #FFFFFF;
+      --text-main: #0F172A;
+      --text-muted: #475569;
+      --border: #CBD5E1;
+      --border-light: #E2E8F0;
+      --green-bg: #DCFCE7;
+      --green-text: #166534;
+      --red-bg: #FEE2E2;
+      --red-text: #991B1B;
+      --purple-bg: #EDE9FE;
+      --purple-text: #5B21B6;
+      --radius: 12px;
+      --shadow: 0 2px 10px rgba(11, 60, 116, 0.08);
+      --shadow-lg: 0 12px 32px rgba(15, 23, 42, 0.22);
     }
 
-    /* Custom Scrollbar */
-    ::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, Arial, sans-serif;
+      background: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.45;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
     }
-    ::-webkit-scrollbar-track {
-      background: #0b0f19;
+
+    .hidden { display: none !important; }
+    .icon { width: 17px; height: 17px; display: inline-block; vertical-align: middle; flex-shrink: 0; }
+    .icon-sm { width: 14px; height: 14px; }
+    .icon-lg { width: 22px; height: 22px; }
+
+    /* Botões */
+    button, .btn {
+      font-family: inherit;
+      font-size: 0.875rem;
+      font-weight: 600;
+      border: 1px solid transparent;
+      border-radius: 9px;
+      padding: 10px 14px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      transition: background 0.15s ease, transform 0.08s ease, border-color 0.15s ease;
+      line-height: 1.2;
+      text-decoration: none;
     }
-    ::-webkit-scrollbar-thumb {
-      background: #1e293b;
-      border-radius: 4px;
+    button:active:not(:disabled) { transform: translateY(1px); }
+    button:disabled { opacity: 0.65; cursor: not-allowed; }
+
+    .btn-yellow { background: var(--yellow-main); color: #0F172A; border-color: var(--yellow-dark); font-weight: 700; }
+    .btn-yellow:hover:not(:disabled) { background: var(--yellow-border); }
+    .btn-blue { background: var(--blue-main); color: #FFFFFF; }
+    .btn-blue:hover:not(:disabled) { background: var(--blue-hover); }
+    .btn-blue-dark { background: var(--blue-dark); color: #FFFFFF; }
+    .btn-blue-dark:hover:not(:disabled) { background: #072A54; }
+    .btn-outline-white { background: rgba(255, 255, 255, 0.13); color: #FFFFFF; border-color: rgba(255, 255, 255, 0.35); }
+    .btn-outline-white:hover:not(:disabled) { background: rgba(255, 255, 255, 0.24); }
+    .btn-light { background: #FFFFFF; color: var(--text-main); border-color: var(--border); }
+    .btn-light:hover:not(:disabled) { background: var(--blue-tint); border-color: #93C5FD; }
+    .btn-danger { background: var(--red-bg); color: var(--red-text); border-color: #FCA5A5; }
+    .btn-danger:hover:not(:disabled) { background: #FECACA; }
+    .btn-danger-solid { background: #B91C1C; color: #FFFFFF; }
+    .btn-danger-solid:hover:not(:disabled) { background: #991B1B; }
+    .btn-sm { padding: 6px 10px; font-size: 0.78rem; border-radius: 7px; gap: 5px; }
+    .btn-lg { padding: 13px 20px; font-size: 1rem; border-radius: 10px; }
+
+    /* Cabeçalho */
+    header.app-header {
+      background: linear-gradient(135deg, var(--blue-dark) 0%, var(--blue-main) 100%);
+      color: #FFFFFF;
+      border-bottom: 4px solid var(--yellow-main);
+      box-shadow: 0 3px 14px rgba(11, 60, 116, 0.22);
     }
-    ::-webkit-scrollbar-thumb:hover {
-      background: #334155;
+    .header-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 14px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo-box {
+      width: 50px; height: 50px;
+      border-radius: 12px;
+      background: #FFFFFF;
+      border: 2.5px solid var(--yellow-main);
+      display: flex; align-items: center; justify-content: center;
+      overflow: hidden; flex-shrink: 0;
+    }
+    .logo-box img, .logo-box svg { width: 100%; height: 100%; object-fit: contain; }
+    .brand-text h1 { font-size: 1.18rem; font-weight: 800; letter-spacing: -0.01em; }
+    .brand-text p { font-size: 0.8rem; color: rgba(255, 255, 255, 0.9); }
+    .header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+    /* Main */
+    main.app-main {
+      max-width: 1280px; width: 100%;
+      margin: 0 auto; padding: 20px;
+      flex: 1; display: flex; flex-direction: column; gap: 16px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 18px;
+    }
+
+    /* Banner Local Discreto */
+    .banner-local {
+      background: var(--yellow-soft);
+      border: 1.5px solid var(--yellow-border);
+      color: #713F12;
+      padding: 10px 14px;
+      border-radius: var(--radius);
+      font-size: 0.84rem;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+    }
+
+    /* MODO CORRETOR */
+    .broker-wrap { max-width: 720px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+    .broker-banner {
+      background: linear-gradient(135deg, var(--blue-soft) 0%, var(--yellow-soft) 100%);
+      border: 1px solid #BFDBFE;
+      border-left: 6px solid var(--blue-main);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+    }
+    .broker-banner h2 { font-size: 1.2rem; color: var(--blue-dark); margin-bottom: 3px; }
+    .broker-banner p { font-size: 0.9rem; color: var(--text-muted); }
+
+    .type-toggle-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .type-btn {
+      flex-direction: column; padding: 14px 10px;
+      border: 2px solid var(--border); background: #F8FAFC; color: var(--text-muted);
+      border-radius: 12px; text-align: center; gap: 4px; font-weight: 700;
+    }
+    .type-btn small { font-size: 0.74rem; font-weight: 500; opacity: 0.85; }
+    .type-btn.active-colocacao {
+      background: var(--blue-soft); border-color: var(--blue-main); color: var(--blue-dark);
+      box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.14);
+    }
+    .type-btn.active-retirada {
+      background: var(--yellow-soft); border-color: var(--yellow-dark); color: #854D0E;
+      box-shadow: 0 0 0 3px rgba(234, 179, 8, 0.22);
+    }
+
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .form-group { display: flex; flex-direction: column; gap: 5px; }
+    .form-group.full { grid-column: 1 / -1; }
+    .form-group label { font-size: 0.82rem; font-weight: 700; color: var(--blue-dark); }
+    .form-group label .req { color: #DC2626; }
+    .form-group input, .form-group select, .form-group textarea {
+      width: 100%; padding: 10px 12px;
+      border: 1.5px solid var(--border); border-radius: 9px;
+      font-family: inherit; font-size: 0.95rem; color: var(--text-main); background: #FFFFFF;
+    }
+    .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+      outline: none; border-color: var(--blue-main); box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.16);
+    }
+    .form-group input.is-invalid, .form-group select.is-invalid { border-color: #DC2626; background: #FEF2F2; }
+    .form-group textarea { resize: vertical; min-height: 76px; }
+
+    .field-error { font-size: 0.78rem; font-weight: 600; color: #B91C1C; display: none; }
+    .field-error.show { display: block; }
+    .form-alert {
+      background: var(--red-bg); color: var(--red-text); border: 1px solid #FCA5A5;
+      padding: 10px 14px; border-radius: 9px; font-size: 0.86rem; font-weight: 600; display: none;
+    }
+    .form-alert.show { display: block; }
+
+    .week-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 0.78rem; font-weight: 700; color: var(--blue-dark);
+      background: var(--blue-tint); border: 1px solid #BFDBFE;
+      padding: 4px 10px; border-radius: 999px; width: fit-content;
+    }
+
+    /* Confirmação com Protocolo */
+    .success-card { text-align: center; padding: 28px 20px; border-top: 6px solid #16A34A; }
+    .success-circle {
+      width: 62px; height: 62px; border-radius: 50%;
+      background: var(--green-bg); color: var(--green-text);
+      display: inline-flex; align-items: center; justify-content: center; margin-bottom: 10px;
+    }
+    .protocol-box {
+      display: inline-block; background: var(--blue-dark); color: var(--yellow-main);
+      font-size: 1.35rem; font-weight: 800; letter-spacing: 0.04em;
+      padding: 9px 20px; border-radius: 10px; margin: 12px 0;
+    }
+    .summary-box {
+      background: #F8FAFC; border: 1px solid var(--border-light); border-radius: 10px;
+      padding: 14px; text-align: left; margin: 12px auto 18px; max-width: 520px;
+      font-size: 0.88rem; display: grid; gap: 6px;
+    }
+
+    /* MODO GESTOR */
+    .login-wrap { max-width: 430px; width: 100%; margin: 28px auto; }
+    .alert-overdue {
+      background: var(--red-bg); border: 1px solid #FCA5A5; color: var(--red-text);
+      padding: 12px 16px; border-radius: var(--radius);
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; font-size: 0.88rem;
+    }
+
+    .week-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+    .mode-switch { display: inline-flex; background: #E2E8F0; padding: 4px; border-radius: 9px; gap: 4px; }
+    .mode-btn { background: transparent; color: var(--text-muted); padding: 6px 12px; font-size: 0.82rem; border-radius: 7px; }
+    .mode-btn.active { background: var(--blue-dark); color: #FFFFFF; }
+    .week-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .week-label {
+      background: var(--blue-soft); color: var(--blue-dark); border: 1px solid #93C5FD;
+      padding: 8px 14px; border-radius: 9px; font-weight: 800; font-size: 0.9rem;
+      min-width: 225px; text-align: center;
+    }
+    .week-nav input[type="date"] { padding: 7px 10px; border: 1px solid var(--border); border-radius: 8px; font-family: inherit; font-size: 0.84rem; }
+
+    /* KPIs */
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+    .kpi-card {
+      background: #FFFFFF; border: 1px solid var(--border-light); border-left: 5px solid var(--blue-main);
+      border-radius: var(--radius); padding: 13px 15px; box-shadow: var(--shadow);
+    }
+    .kpi-card.dark { border-left-color: var(--blue-dark); }
+    .kpi-card.yellow { border-left-color: var(--yellow-dark); }
+    .kpi-card.purple { border-left-color: #7C3AED; }
+    .kpi-card.green { border-left-color: #16A34A; }
+    .kpi-card.red { border-left-color: #DC2626; }
+    .kpi-title { font-size: 0.7rem; font-weight: 800; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.03em; }
+    .kpi-val { font-size: 1.75rem; font-weight: 800; color: var(--text-main); margin-top: 2px; }
+
+    /* Barra de ações */
+    .actions-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+    .actions-group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+    /* Retrátil Placas na Rua */
+    .collapsible-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; cursor: pointer; user-select: none; }
+    .collapsible-head h3 { font-size: 1rem; color: var(--blue-dark); display: flex; align-items: center; gap: 8px; }
+    .street-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; margin-top: 14px; }
+    .street-card {
+      background: #F8FAFC; border: 1px solid var(--border); border-top: 4px solid var(--yellow-main);
+      border-radius: 10px; padding: 12px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
+    }
+
+    /* Filtros */
+    .filters-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+    .filters-left { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .filter-select { padding: 7px 10px; border: 1px solid var(--border); border-radius: 8px; font-family: inherit; font-size: 0.84rem; font-weight: 600; background: #FFFFFF; color: var(--text-main); }
+    .search-box { position: relative; flex: 1; min-width: 240px; max-width: 360px; }
+    .search-box input { width: 100%; padding: 8px 12px 8px 34px; border: 1px solid var(--border); border-radius: 8px; font-family: inherit; font-size: 0.86rem; }
+    .search-ico { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--text-muted); pointer-events: none; display: flex; }
+
+    /* Tabela */
+    .table-wrap { width: 100%; overflow-x: auto; }
+    table.data-table { width: 100%; border-collapse: collapse; min-width: 880px; }
+    table.data-table thead th {
+      background: var(--blue-tint); color: var(--blue-dark); font-size: 0.72rem; font-weight: 800;
+      text-transform: uppercase; letter-spacing: 0.03em; text-align: left;
+      padding: 10px; border-bottom: 2px solid var(--border);
+    }
+    table.data-table tbody td { padding: 11px 10px; border-bottom: 1px solid var(--border-light); vertical-align: top; font-size: 0.86rem; }
+    table.data-table tbody tr:hover { background: #F8FAFC; }
+    table.data-table tbody tr.highlight-row { animation: hiYellow 3s ease-out; }
+    @keyframes hiYellow {
+      0% { background: #FEF08A; }
+      70% { background: var(--yellow-soft); }
+      100% { background: transparent; }
+    }
+
+    .row-main { font-weight: 700; color: var(--text-main); }
+    .row-sub { font-size: 0.78rem; color: var(--text-muted); margin-top: 2px; }
+    .row-actions { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+
+    .status-select { padding: 5px 8px; border: 1px solid var(--border); border-radius: 7px; font-size: 0.76rem; font-weight: 700; font-family: inherit; cursor: pointer; }
+    .status-select.st-pendente { background: #F1F5F9; color: #334155; }
+    .status-select.st-em_rota { background: var(--purple-bg); color: var(--purple-text); border-color: #C4B5FD; }
+    .status-select.st-concluida { background: var(--green-bg); color: var(--green-text); border-color: #86EFAC; }
+    .status-select.st-cancelada { background: var(--red-bg); color: var(--red-text); border-color: #FCA5A5; }
+
+    .badge { display: inline-flex; align-items: center; padding: 3px 8px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; white-space: nowrap; }
+    .badge-col { background: var(--blue-soft); color: var(--blue-dark); }
+    .badge-ret { background: var(--yellow-soft); color: #854D0E; border: 1px solid var(--yellow-border); }
+    .badge-atr { background: var(--red-bg); color: var(--red-text); }
+
+    .inline-confirm { display: inline-flex; align-items: center; gap: 4px; background: var(--red-bg); padding: 3px 6px; border-radius: 7px; font-size: 0.74rem; font-weight: 700; color: var(--red-text); }
+    .empty-state { text-align: center; padding: 30px 16px; color: var(--text-muted); }
+    .empty-state strong { display: block; color: var(--blue-dark); margin-bottom: 4px; font-size: 0.96rem; }
+
+    /* Modais */
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.58);
+      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 1000;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal-box {
+      background: #FFFFFF; border-radius: 14px; width: 100%; max-width: 620px; max-height: 92vh;
+      display: flex; flex-direction: column; overflow: hidden; box-shadow: var(--shadow-lg); border: 1px solid var(--border);
+    }
+    .modal-box.wide { max-width: 1080px; max-height: 94vh; }
+    .modal-header {
+      background: var(--blue-dark); color: #FFFFFF; padding: 13px 18px;
+      display: flex; align-items: center; justify-content: space-between;
+      border-bottom: 3px solid var(--yellow-main); flex-shrink: 0;
+    }
+    .modal-header h3 { font-size: 1.02rem; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .modal-close { background: transparent; color: #FFFFFF; font-size: 1.5rem; padding: 2px 8px; line-height: 1; }
+    .modal-body { padding: 18px; overflow-y: auto; flex: 1; }
+    .modal-footer {
+      padding: 12px 18px; border-top: 1px solid var(--border-light); background: #F8FAFC;
+      display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; flex-shrink: 0;
+    }
+
+    /* Ordem de Rota A4 */
+    .report-controls {
+      background: var(--blue-tint); border-bottom: 1px solid #BFDBFE;
+      padding: 12px 18px; display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; flex-shrink: 0;
+    }
+    .rc-field { display: flex; flex-direction: column; gap: 4px; font-size: 0.78rem; font-weight: 700; color: var(--blue-dark); }
+    .rc-field select { padding: 6px 9px; border: 1px solid var(--border); border-radius: 7px; font-family: inherit; font-size: 0.82rem; background: #FFFFFF; }
+    .rc-check { display: inline-flex; align-items: center; gap: 6px; font-size: 0.8rem; font-weight: 600; color: var(--blue-dark); cursor: pointer; }
+    .print-blocked-banner {
+      background: var(--yellow-soft); border: 2px solid var(--yellow-dark); color: #713F12;
+      padding: 10px 16px; margin: 10px 18px 0; border-radius: 9px; font-size: 0.84rem; font-weight: 600; flex-shrink: 0;
+    }
+    .report-preview-bg { background: #CBD5E1; padding: 20px; overflow: auto; flex: 1; }
+    #printReportSheet {
+      background: #FFFFFF; color: #0F172A; width: 100%; max-width: 1040px; margin: 0 auto;
+      padding: 22px 26px; border-top: 6px solid var(--blue-dark); border-radius: 4px;
+      box-shadow: 0 6px 24px rgba(15, 23, 42, 0.22);
+    }
+    #printReportSheet.portrait { max-width: 794px; }
+    .sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-bottom: 12px; border-bottom: 3px solid var(--yellow-main); margin-bottom: 12px; }
+    .sheet-brand { display: flex; align-items: center; gap: 12px; }
+    .sheet-logo { width: 50px; height: 50px; border: 2px solid var(--blue-dark); border-radius: 9px; overflow: hidden; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .sheet-logo img, .sheet-logo svg { width: 100%; height: 100%; object-fit: contain; }
+    .sheet-title { font-size: 1.18rem; font-weight: 800; color: var(--blue-dark); }
+    .sheet-sub { font-size: 0.82rem; color: var(--text-muted); }
+    .sheet-meta { text-align: right; font-size: 0.78rem; color: var(--text-muted); }
+    .sheet-section-title { background: var(--blue-dark); color: #FFFFFF; font-size: 0.78rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; padding: 6px 10px; margin-top: 12px; border-left: 5px solid var(--yellow-main); }
+    .sheet-table { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
+    .sheet-table th { background: var(--blue-soft); color: var(--blue-dark); padding: 6px 7px; border: 1px solid #94A3B8; text-align: left; font-size: 0.7rem; text-transform: uppercase; }
+    .sheet-table td { padding: 6px 7px; border: 1px solid #CBD5E1; vertical-align: top; }
+    .sheet-table tbody tr:nth-child(even) { background: #F8FAFC; }
+    .sig-box { height: 22px; border-bottom: 1px dashed #64748B; min-width: 110px; }
+    .sheet-footer { margin-top: 18px; padding-top: 10px; border-top: 1px solid #CBD5E1; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 14px; font-size: 0.76rem; color: var(--text-muted); }
+
+    /* Toasts */
+    .toast-container { position: fixed; bottom: 18px; right: 18px; z-index: 2000; display: flex; flex-direction: column; gap: 8px; max-width: 360px; }
+    .toast { background: var(--blue-dark); color: #FFFFFF; border-left: 5px solid var(--yellow-main); padding: 11px 15px; border-radius: 10px; box-shadow: var(--shadow-lg); font-size: 0.86rem; font-weight: 600; }
+    .toast.error { background: #991B1B; border-left-color: #FCA5A5; }
+    .toast.success { background: #14532D; border-left-color: #86EFAC; }
+
+    footer.app-footer { text-align: center; font-size: 0.78rem; color: var(--text-muted); padding: 12px 16px 18px; }
+
+    .spinner { width: 15px; height: 15px; border: 2.5px solid rgba(15, 23, 42, 0.25); border-top-color: currentColor; border-radius: 50%; animation: spin 0.7s linear infinite; display: inline-block; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Responsividade */
+    @media (max-width: 768px) {
+      main.app-main { padding: 12px; }
+      .header-inner { flex-direction: column; align-items: stretch; }
+      .header-actions { justify-content: flex-start; }
+      .form-grid { grid-template-columns: 1fr; }
+      .week-bar { flex-direction: column; align-items: stretch; }
+      .week-label { width: 100%; order: -1; }
+      .sheet-head { flex-direction: column; align-items: flex-start; }
+      .sheet-meta { text-align: left; }
+
+      table.data-table { min-width: 0; }
+      table.data-table thead { display: none; }
+      table.data-table tbody, table.data-table tr, table.data-table td { display: block; width: 100%; }
+      table.data-table tr {
+        background: #FFFFFF; border: 1px solid var(--border); border-left: 4px solid var(--blue-main);
+        border-radius: 10px; margin-bottom: 12px; padding: 10px 12px; box-shadow: var(--shadow);
+      }
+      table.data-table tbody td { border-bottom: 1px dashed var(--border-light); padding: 6px 0; display: flex; flex-direction: column; gap: 2px; }
+      table.data-table tbody td:last-child { border-bottom: none; padding-top: 10px; }
+      table.data-table tbody td::before { content: attr(data-label); font-size: 0.7rem; font-weight: 800; text-transform: uppercase; color: var(--blue-dark); }
+    }
+
+    @media print {
+      * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+      body { background: #FFFFFF !important; }
+      body > header, body > main, body > footer, body > .toast-container, body > .modal-overlay:not(#modalPrint) { display: none !important; }
+      #modalPrint { position: static !important; inset: auto !important; background: #FFFFFF !important; display: block !important; padding: 0 !important; }
+      #modalPrint .modal-box { max-width: 100% !important; max-height: none !important; border: none !important; box-shadow: none !important; }
+      #modalPrint .no-print, #modalPrint .modal-header, #modalPrint .report-controls, #modalPrint .print-blocked-banner, #modalPrint .modal-footer { display: none !important; }
+      #modalPrint .report-preview-bg { background: #FFFFFF !important; padding: 0 !important; overflow: visible !important; }
+      #printReportSheet { max-width: 100% !important; margin: 0 !important; padding: 0 !important; box-shadow: none !important; border-radius: 0 !important; }
     }
   </style>
 </head>
-<body class="min-h-screen flex flex-col justify-between antialiased selection:bg-blue-500 selection:text-white pb-10">
+<body>
 
-  <!-- TOP HEADER -->
-  <header class="sticky top-0 z-40 bg-[#0b0f19]/90 backdrop-blur-md border-b border-slate-800/80 px-4 lg:px-8 py-4">
-    <div class="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center justify-between gap-4">
-      
-      <!-- Brand & Title -->
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-blue-600 via-indigo-600 to-cyan-400 flex items-center justify-center text-white shadow-lg shadow-blue-500/20">
-          <i class="fa-solid fa-shapes text-xl"></i>
-        </div>
-        <div>
-          <div class="flex items-center gap-2">
-            <h1 class="text-xl font-extrabold tracking-tight text-white">Matriz Hexagonal de Desempenho</h1>
-            <span class="bg-blue-500/10 text-blue-400 border border-blue-500/20 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider">Gestão por Fatos</span>
-          </div>
-          <p class="text-xs text-slate-400">Raio-X de Competências & Plano de Ação dos Corretores</p>
+  <!-- CABEÇALHO -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="logo-box" id="headerLogoBox"></div>
+        <div class="brand-text">
+          <h1 id="headerCompanyName">Minha Imobiliária</h1>
+          <p>Controle Semanal de Placas</p>
         </div>
       </div>
 
-      <!-- Controls & Filters -->
-      <div class="flex flex-wrap items-center gap-3">
-        <!-- Sector Selector -->
-        <div class="bg-slate-900/90 p-1 rounded-xl border border-slate-800 flex items-center text-xs font-semibold">
-          <button onclick="setSectorFilter('todos')" id="btn-sec-todos" class="px-3 py-1.5 rounded-lg text-slate-400 hover:text-white transition-all">Todos</button>
-          <button onclick="setSectorFilter('locacao')" id="btn-sec-locacao" class="px-3 py-1.5 rounded-lg text-slate-400 hover:text-white transition-all">Locação</button>
-          <button onclick="setSectorFilter('vendas')" id="btn-sec-vendas" class="px-3 py-1.5 rounded-lg text-slate-400 hover:text-white transition-all">Vendas</button>
-        </div>
+      <div class="header-actions">
+        <button type="button" class="btn-outline-white" id="btnGoManager">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          Área do Gestor
+        </button>
 
-        <!-- Broker Select -->
-        <div class="relative min-w-[200px]">
-          <select id="brokerSelect" onchange="onBrokerSelectChange(this.value)" class="w-full bg-slate-900 border border-slate-700/80 text-white text-xs rounded-xl px-3 py-2 focus:outline-none focus:border-blue-500 cursor-pointer font-medium">
-            <!-- Dynamic Options -->
-          </select>
-        </div>
-
-        <!-- View Switcher Tabs -->
-        <div class="bg-slate-900 p-1 rounded-xl border border-slate-800 flex items-center text-xs font-medium">
-          <button onclick="switchView('dashboard')" id="tab-dashboard" class="px-3 py-1.5 rounded-lg text-white bg-blue-600 shadow-sm transition-all flex items-center gap-1.5">
-            <i class="fa-solid fa-chart-pie text-xs"></i>
-            <span>Painel Individual</span>
-          </button>
-          <button onclick="switchView('consolidado')" id="tab-consolidado" class="px-3 py-1.5 rounded-lg text-slate-400 hover:text-white transition-all flex items-center gap-1.5">
-            <i class="fa-solid fa-grid-2 text-xs"></i>
-            <span>Visão Consolidada</span>
-          </button>
+        <div id="managerHeaderBtns" class="header-actions hidden">
+          <button type="button" class="btn-outline-white" id="btnGoBroker">Formulário</button>
+          <button type="button" class="btn-outline-white" id="btnHeaderConfig">Configurações</button>
+          <button type="button" class="btn-yellow btn-sm" id="btnLogout">Sair</button>
         </div>
       </div>
     </div>
   </header>
 
-  <!-- MAIN CONTENT CONTAINER -->
-  <main class="max-w-7xl mx-auto px-4 lg:px-8 py-6 flex-1 w-full">
-
-    <!-- OVERVIEW STATS BAR -->
-    <section class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-      <div class="glass-card p-4 rounded-2xl flex items-center gap-4">
-        <div class="w-12 h-12 rounded-xl bg-blue-500/10 border border-blue-500/20 text-blue-400 flex items-center justify-center text-lg">
-          <i class="fa-solid fa-users"></i>
-        </div>
-        <div>
-          <p class="text-xs text-slate-400 font-medium">Equipe Mapeada</p>
-          <p class="text-xl font-extrabold text-white" id="stat-total-corretores">9 Corretores</p>
-          <p class="text-[11px] text-slate-500">3 Locação | 6 Vendas</p>
-        </div>
+  <main class="app-main">
+    <!-- =================================================================
+         MODO 1: FORMULÁRIO DO CORRETOR (PADRÃO)
+         ================================================================= -->
+    <section id="viewBroker" class="broker-wrap">
+      <div id="brokerLocalBanner" class="banner-local hidden">
+        <span><strong>Modo Local de Teste:</strong> os pedidos ficam salvos só neste aparelho até configurar a <code>API_URL</code> no código.</span>
       </div>
 
-      <div class="glass-card p-4 rounded-2xl flex items-center gap-4">
-        <div class="w-12 h-12 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center text-lg">
-          <i class="fa-solid fa-chart-line"></i>
-        </div>
-        <div>
-          <p class="text-xs text-slate-400 font-medium">Média Global do Time</p>
-          <p class="text-xl font-extrabold text-emerald-400" id="stat-media-geral">3.45 / 5.0</p>
-          <p class="text-[11px] text-emerald-500/80 font-medium">Meta da Casa: 3.00</p>
-        </div>
+      <div class="broker-banner">
+        <h2>Solicitar Colocação ou Retirada</h2>
+        <p>Preencha os dados do imóvel abaixo para incluir o pedido na rota semanal.</p>
       </div>
 
-      <div class="glass-card p-4 rounded-2xl flex items-center gap-4">
-        <div class="w-12 h-12 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-400 flex items-center justify-center text-lg">
-          <i class="fa-solid fa-trophy"></i>
-        </div>
-        <div>
-          <p class="text-xs text-slate-400 font-medium">Destaque do Setor</p>
-          <p class="text-lg font-bold text-amber-300 truncate max-w-[140px]" id="stat-top-performer">Thiago & Izabel</p>
-          <p class="text-[11px] text-slate-400">Nota Média: ~4.20</p>
-        </div>
+      <div id="brokerFormCard" class="card">
+        <form id="brokerForm" novalidate>
+          <div id="brokerGlobalError" class="form-alert" style="margin-bottom:14px;" role="alert"></div>
+
+          <div class="form-grid">
+            <div class="form-group full">
+              <label>Tipo de solicitação <span class="req">*</span></label>
+              <div class="type-toggle-grid">
+                <button type="button" class="type-btn active-colocacao" id="bTypeColocacao">
+                  <svg class="icon icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><line x1="12" y1="7" x2="12" y2="13"/><line x1="9" y1="10" x2="15" y2="10"/></svg>
+                  <span>Colocação</span>
+                  <small>Instalar placa no imóvel</small>
+                </button>
+                <button type="button" class="type-btn" id="bTypeRetirada">
+                  <svg class="icon icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+                  <span>Retirada</span>
+                  <small>Remover placa instalada</small>
+                </button>
+              </div>
+              <input type="hidden" id="bTipo" value="Colocação" />
+            </div>
+
+            <div class="form-group">
+              <label for="bData">Data prevista <span class="req">*</span></label>
+              <input type="date" id="bData" />
+              <span class="week-pill" id="bWeekPill">Semana: --/-- a --/--</span>
+              <span class="field-error" id="err_bData">Informe a data prevista.</span>
+            </div>
+
+            <div class="form-group">
+              <label for="bTipoPlaca">Tipo de placa</label>
+              <select id="bTipoPlaca">
+                <option value="Padrão">Padrão</option>
+                <option value="Faixa">Faixa</option>
+                <option value="Banner">Banner</option>
+                <option value="Cavalete">Cavalete</option>
+                <option value="Outdoor">Outdoor</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="bCorretor">Nome do captador / corretor <span class="req">*</span></label>
+              <input type="text" id="bCorretor" placeholder="Seu nome" autocomplete="name" />
+              <span class="field-error" id="err_bCorretor">Informe o nome do corretor.</span>
+            </div>
+
+            <div class="form-group">
+              <label for="bCodigoImovel">Código do imóvel (opcional)</label>
+              <input type="text" id="bCodigoImovel" placeholder="Ex.: CA-1042" />
+            </div>
+
+            <div class="form-group full">
+              <label for="bEndereco">Endereço <span class="req">*</span></label>
+              <input type="text" id="bEndereco" placeholder="Rua, número e complemento" />
+              <span class="field-error" id="err_bEndereco">Informe o endereço.</span>
+            </div>
+
+            <div class="form-group full">
+              <label for="bBairro">Bairro <span class="req">*</span></label>
+              <input type="text" id="bBairro" placeholder="Ex.: Aldeota" />
+              <span class="field-error" id="err_bBairro">Informe o bairro.</span>
+            </div>
+
+            <div class="form-group full">
+              <label for="bObservacoes">Observações / acesso (opcional)</label>
+              <textarea id="bObservacoes" placeholder="Ex.: portaria, contato do zelador, local de fixação..."></textarea>
+            </div>
+
+            <div class="form-group full" style="margin-top:4px;">
+              <button type="button" class="btn-yellow btn-lg" id="btnBrokerSubmit" style="width:100%;">
+                Enviar Solicitação
+              </button>
+            </div>
+          </div>
+        </form>
       </div>
 
-      <div class="glass-card p-4 rounded-2xl flex items-center gap-4">
-        <div class="w-12 h-12 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 flex items-center justify-center text-lg">
-          <i class="fa-solid fa-triangle-exclamation"></i>
+      <!-- Confirmação -->
+      <div id="brokerSuccessCard" class="card success-card hidden">
+        <div class="success-circle">
+          <svg class="icon" style="width:32px;height:32px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
         </div>
-        <div>
-          <p class="text-xs text-slate-400 font-medium">Gargalo Prioritário</p>
-          <p class="text-sm font-bold text-rose-300 truncate max-w-[140px]" id="stat-gargalo-geral">Prospecção & Follow-up</p>
-          <p class="text-[11px] text-rose-400/80">Maior volume de GAPs</p>
-        </div>
+        <h2 style="color:var(--blue-dark);">Solicitação registrada!</h2>
+        <p style="color:var(--text-muted); font-size:0.9rem; margin-top:4px;">Protocolo da solicitação:</p>
+        <div class="protocol-box" id="sucProtocolo">PL-0001</div>
+        <div class="summary-box" id="sucResumo"></div>
+        <button type="button" class="btn-blue btn-lg" id="btnBrokerNew">Nova Solicitação</button>
       </div>
     </section>
 
-    <!-- VIEW 1: DASHBOARD INDIVIDUAL DO CORRETOR -->
-    <div id="view-dashboard" class="space-y-6">
-      
-      <!-- HERO CARD CORRETOR -->
-      <div class="glass-card p-6 rounded-2xl relative overflow-hidden border-l-4 border-l-blue-500">
-        <div class="absolute -right-10 -bottom-10 w-60 h-60 bg-blue-600/10 rounded-full blur-3xl pointer-events-none"></div>
-
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
-          <!-- Profile Info -->
-          <div class="flex items-center gap-5">
-            <div id="corretor-avatar" class="w-16 h-16 rounded-2xl bg-gradient-to-br from-slate-800 to-slate-900 border border-slate-700 flex items-center justify-center text-3xl shadow-inner">
-              👩‍💼
-            </div>
-            <div>
-              <div class="flex items-center gap-3">
-                <h2 id="corretor-nome" class="text-2xl font-extrabold text-white">Carla</h2>
-                <span id="corretor-setor-badge" class="bg-blue-500/20 text-blue-400 border border-blue-500/30 text-xs font-bold px-3 py-0.5 rounded-full">
-                  Setor: Locação
-                </span>
-              </div>
-              <p id="corretor-resumo" class="text-xs text-slate-400 mt-1 max-w-xl">
-                Profissional com alta velocidade de 1ª resposta no WhatsApp, mas precisando desenvolver prospecção ativa de carteira e técnica de negociação presencial.
-              </p>
-            </div>
-          </div>
-
-          <!-- Score Metrics -->
-          <div class="flex items-center gap-4 bg-slate-900/80 p-4 rounded-xl border border-slate-800">
-            <div class="text-right">
-              <p class="text-[11px] text-slate-400 font-medium">Nota Ponderada Final</p>
-              <div class="flex items-baseline gap-1 justify-end">
-                <span id="corretor-nota-final" class="text-3xl font-black text-cyan-400">3.25</span>
-                <span class="text-xs text-slate-500">/ 5.0</span>
-              </div>
-              <p id="corretor-status-label" class="text-[10px] text-emerald-400 font-bold uppercase tracking-wider">Desempenho Adequado</p>
-            </div>
-            <div class="w-12 h-12 rounded-full border-4 border-cyan-400/30 border-t-cyan-400 flex items-center justify-center font-bold text-xs text-cyan-300">
-              <i class="fa-solid fa-chart-radar text-lg"></i>
-            </div>
-          </div>
+    <!-- =================================================================
+         MODO 2A: LOGIN DO GESTOR
+         ================================================================= -->
+    <section id="viewManagerLogin" class="login-wrap hidden">
+      <div class="card">
+        <div style="text-align:center; margin-bottom:16px;">
+          <h2 style="color:var(--blue-dark); font-size:1.2rem;">Área do Gestor</h2>
+          <p style="font-size:0.85rem; color:var(--text-muted); margin-top:3px;">Digite a senha do gestor configurada no Google Apps Script.</p>
         </div>
-
-        <!-- Dominant Profile & Bottleneck Badges -->
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-6 pt-6 border-t border-slate-800/80">
-          <div class="flex items-center gap-3 bg-slate-900/50 p-3 rounded-xl border border-slate-800">
-            <div class="w-8 h-8 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-xs">
-              <i class="fa-solid fa-bolt"></i>
-            </div>
-            <div>
-              <p class="text-[10px] text-slate-400 uppercase font-bold tracking-wider">Perfil Dominante (Ponto Forte)</p>
-              <p id="corretor-ponto-forte" class="text-xs font-bold text-emerald-300">Agilidade e Atendimento Inicial (Nota 4.5)</p>
-            </div>
+        <form id="loginForm" novalidate>
+          <div id="loginError" class="form-alert" style="margin-bottom:12px;"></div>
+          <div class="form-group">
+            <label for="loginPassword">Senha do gestor</label>
+            <input type="password" id="loginPassword" placeholder="Sua senha" />
           </div>
+          <div style="display:flex; gap:8px; margin-top:14px;">
+            <button type="button" class="btn-light" id="btnLoginBack" style="flex:1;">Voltar ao Formulário do Corretor</button>
+            <button type="button" class="btn-blue-dark" id="btnLoginSubmit" style="flex:1;">Entrar</button>
+          </div>
+        </form>
+      </div>
+    </section>
 
-          <div class="flex items-center gap-3 bg-slate-900/50 p-3 rounded-xl border border-slate-800">
-            <div class="w-8 h-8 rounded-lg bg-rose-500/20 text-rose-400 flex items-center justify-center text-xs">
-              <i class="fa-solid fa-triangle-exclamation"></i>
-            </div>
-            <div>
-              <p class="text-[10px] text-slate-400 uppercase font-bold tracking-wider">Gargalo Prioritário a Desenvolver</p>
-              <p id="corretor-gargalo-principal" class="text-xs font-bold text-rose-300">Prospecção e Captação Própria (Nota 2.0)</p>
-            </div>
+    <!-- =================================================================
+         MODO 2B: PAINEL DO GESTOR
+         ================================================================= -->
+    <section id="viewManager" class="hidden" style="display:flex; flex-direction:column; gap:14px;">
+      <div id="managerLocalBanner" class="banner-local hidden">
+        <span><strong>Modo Local de Teste:</strong> configure a <code>API_URL</code> no código ou teste em <strong>Configurações</strong> para sincronizar com a planilha.</span>
+        <button type="button" class="btn-light btn-sm" id="btnBannerConfig">Configurações</button>
+      </div>
+
+      <div id="overdueAlert" class="alert-overdue hidden">
+        <span id="overdueAlertText"></span>
+        <button type="button" class="btn-danger btn-sm" id="btnVerAtrasadas">Filtrar atrasadas</button>
+      </div>
+
+      <!-- Navegação Semanal -->
+      <div class="card week-bar">
+        <div class="mode-switch">
+          <button type="button" class="mode-btn active" id="btnViewWeek">Por Semana</button>
+          <button type="button" class="mode-btn" id="btnViewAll">Ver todas as semanas</button>
+        </div>
+        <div class="week-nav">
+          <button type="button" class="btn-light btn-sm" id="btnPrevWeek">&lt; Semana Anterior</button>
+          <div class="week-label" id="weekLabel">--/-- a --/--</div>
+          <button type="button" class="btn-light btn-sm" id="btnNextWeek">Próxima Semana &gt;</button>
+          <button type="button" class="btn-blue btn-sm" id="btnThisWeek">Esta Semana</button>
+          <input type="date" id="dateJump" title="Ir para semana da data" />
+        </div>
+      </div>
+
+      <!-- KPIs -->
+      <div class="kpi-grid">
+        <div class="kpi-card dark"><div class="kpi-title">Total</div><div class="kpi-val" id="kpiTotal">0</div></div>
+        <div class="kpi-card"><div class="kpi-title">Colocações</div><div class="kpi-val" id="kpiColocacoes">0</div></div>
+        <div class="kpi-card yellow"><div class="kpi-title">Retiradas</div><div class="kpi-val" id="kpiRetiradas">0</div></div>
+        <div class="kpi-card purple"><div class="kpi-title">Pendentes / Em rota</div><div class="kpi-val" id="kpiPendRota">0</div></div>
+        <div class="kpi-card green"><div class="kpi-title">Concluídas</div><div class="kpi-val" id="kpiConcluidas">0</div></div>
+        <div class="kpi-card red"><div class="kpi-title">Atrasadas</div><div class="kpi-val" id="kpiAtrasadas">0</div></div>
+      </div>
+
+      <!-- Ações -->
+      <div class="card actions-bar">
+        <div class="actions-group">
+          <button type="button" class="btn-blue-dark" id="btnNewManual">+ Nova Placa</button>
+          <button type="button" class="btn-yellow" id="btnOpenPrint">Ordem de Rota (A4)</button>
+          <button type="button" class="btn-light" id="btnRefresh">Atualizar</button>
+        </div>
+        <div class="actions-group">
+          <button type="button" class="btn-light btn-sm" id="btnExportCsv">Exportar CSV</button>
+          <button type="button" class="btn-light btn-sm" id="btnExportJson">Backup JSON</button>
+        </div>
+      </div>
+
+      <!-- Retrátil: Placas atualmente na rua -->
+      <div class="card">
+        <div class="collapsible-head" id="streetToggle">
+          <h3>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+            Placas atualmente na rua
+            <span class="badge badge-col" id="streetCountBadge">0</span>
+          </h3>
+          <span id="streetToggleTxt" style="font-size:0.8rem; font-weight:700; color:var(--blue-main);">Mostrar ▼</span>
+        </div>
+        <div id="streetBody" class="hidden">
+          <div id="streetGrid" class="street-grid"></div>
+          <div id="streetEmpty" class="empty-state hidden" style="padding:18px;">
+            <strong>Nenhuma placa na rua no momento</strong>
+            <span>Colocações com status Concluída sem retirada concluída aparecerão aqui.</span>
           </div>
         </div>
       </div>
 
-      <!-- MAIN CHART & IMPROVEMENT PLAN GRID -->
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        
-        <!-- HEXAGONAL RADAR CHART CONTAINER (5 cols) -->
-        <div class="lg:col-span-5 glass-card p-6 rounded-2xl flex flex-col justify-between">
-          <div class="flex items-center justify-between mb-4">
-            <div>
-              <h3 class="text-base font-bold text-white flex items-center gap-2">
-                <i class="fa-solid fa-draw-polygon text-cyan-400"></i>
-                Radar Hexagonal (0 a 5)
-              </h3>
-              <p class="text-xs text-slate-400">6 Competências Avaliadas</p>
-            </div>
-            <label class="inline-flex items-center cursor-pointer text-xs text-slate-400 gap-2 bg-slate-900 px-3 py-1.5 rounded-lg border border-slate-800">
-              <input type="checkbox" id="toggleBenchmark" checked onchange="updateRadarChart()" class="sr-only peer">
-              <div class="w-7 h-4 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-blue-600 relative"></div>
-              <span>Meta Casa (3.0)</span>
-            </label>
+      <!-- Filtros e Tabela -->
+      <div class="card">
+        <div class="filters-bar">
+          <div class="filters-left">
+            <select id="fTipo" class="filter-select" aria-label="Filtrar tipo">
+              <option value="todos">Tipo: Todos</option>
+              <option value="Colocação">Colocação</option>
+              <option value="Retirada">Retirada</option>
+            </select>
+            <select id="fStatus" class="filter-select" aria-label="Filtrar status">
+              <option value="todos">Status: Todos</option>
+              <option value="Pendente">Pendente</option>
+              <option value="Em rota">Em rota</option>
+              <option value="Concluída">Concluída</option>
+              <option value="Cancelada">Cancelada</option>
+              <option value="atrasada">Atrasadas</option>
+            </select>
+            <button type="button" class="btn-light btn-sm" id="btnClearFilters">Limpar</button>
           </div>
-
-          <div class="relative w-full aspect-square max-w-[380px] mx-auto flex items-center justify-center py-2">
-            <canvas id="hexRadarChart"></canvas>
-          </div>
-
-          <div class="grid grid-cols-2 gap-2 mt-4 text-[11px] pt-4 border-t border-slate-800/80">
-            <div class="flex items-center gap-2 text-slate-300">
-              <span class="w-3 h-3 rounded-sm bg-cyan-400/80 inline-block"></span>
-              <span>Desempenho Corretor</span>
-            </div>
-            <div class="flex items-center gap-2 text-slate-300">
-              <span class="w-3 h-3 rounded-sm bg-amber-400/80 inline-block"></span>
-              <span>Meta Média da Casa (3.0)</span>
-            </div>
+          <div class="search-box">
+            <span class="search-ico">
+              <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            </span>
+            <input type="text" id="fBusca" placeholder="Buscar corretor, endereço, bairro, código, protocolo..." />
           </div>
         </div>
 
-        <!-- ACTION PLAN & IMPROVEMENT MATRIX (7 cols) -->
-        <div class="lg:col-span-7 space-y-6">
-          <div class="glass-card p-6 rounded-2xl">
-            <div class="flex items-center justify-between mb-4">
-              <div>
-                <h3 class="text-base font-bold text-white flex items-center gap-2">
-                  <i class="fa-solid fa-bullseye text-rose-400"></i>
-                  Matriz de Pontos a Melhorar (Top 2 GAPs)
-                </h3>
-                <p class="text-xs text-slate-400">Diagnóstico de causa raiz e metas operacionais de 30 a 45 dias</p>
-              </div>
-              <span class="bg-rose-500/10 text-rose-400 text-[11px] font-bold px-2.5 py-1 rounded-lg border border-rose-500/20">Foco Crítico</span>
-            </div>
-
-            <!-- GAPs Container -->
-            <div id="gaps-container" class="space-y-4">
-              <!-- Rendered via JS -->
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- DETAILED SCORECARD TABLE -->
-      <div class="glass-card p-6 rounded-2xl">
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
-          <div>
-            <h3 class="text-lg font-bold text-white flex items-center gap-2">
-              <i class="fa-solid fa-table-list text-blue-400"></i>
-              Detalhamento por Competência Hexagonal
-            </h3>
-            <p class="text-xs text-slate-400">Cruzamento entre evidências mensuradas no WhatsApp e percepções presenciais da Gestão</p>
-          </div>
-          <div class="flex items-center gap-2 text-xs">
-            <span class="px-2.5 py-1 rounded-md bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-semibold">≥ 3.0 No Padrão</span>
-            <span class="px-2.5 py-1 rounded-md bg-rose-500/10 text-rose-400 border border-rose-500/20 font-semibold">&lt; 3.0 Abaixo do Padrão</span>
-          </div>
-        </div>
-
-        <div class="overflow-x-auto">
-          <table class="w-full text-left text-xs border-collapse">
+        <div class="table-wrap">
+          <table class="data-table">
             <thead>
-              <tr class="border-b border-slate-800 text-slate-400 bg-slate-900/50">
-                <th class="p-3 font-semibold rounded-l-xl">Competência Hexagonal</th>
-                <th class="p-3 font-semibold text-center">Nota (0 a 5)</th>
-                <th class="p-3 font-semibold">Evidência Medida no WhatsApp</th>
-                <th class="p-3 font-semibold">Observação & Visão do Gestor</th>
-                <th class="p-3 font-semibold text-center rounded-r-xl">Status vs Meta</th>
+              <tr>
+                <th>Protocolo / Data</th>
+                <th>Tipo</th>
+                <th>Imóvel / Endereço / Bairro</th>
+                <th>Corretor / Obs</th>
+                <th>Status</th>
+                <th>Ações</th>
               </tr>
             </thead>
-            <tbody id="table-scorecard-body" class="divide-y divide-slate-800/60">
-              <!-- Rendered via JS -->
-            </tbody>
+            <tbody id="managerTableBody"></tbody>
           </table>
         </div>
-      </div>
 
-      <!-- FORMAL COMMITMENT FOOTER CARD -->
-      <div class="glass-card p-6 rounded-2xl bg-gradient-to-r from-slate-900 via-blue-950/30 to-slate-900 flex flex-col md:flex-row items-center justify-between gap-6">
-        <div class="flex items-center gap-4">
-          <div class="w-12 h-12 rounded-xl bg-blue-500/20 text-blue-400 flex items-center justify-center text-xl font-bold">
-            <i class="fa-solid fa-file-signature"></i>
-          </div>
-          <div>
-            <h4 class="text-sm font-bold text-white">Compromisso de Desenvolvimento do Corretor</h4>
-            <p class="text-xs text-slate-400" id="corretor-compromisso-txt">Revisão agendada para 30 dias com o Gestor responsável.</p>
-          </div>
-        </div>
-        <button onclick="window.print()" class="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-xl font-semibold text-xs transition-all flex items-center gap-2 shadow-lg shadow-blue-600/30">
-          <i class="fa-solid fa-print"></i>
-          <span>Imprimir Relatório Raio-X</span>
-        </button>
-      </div>
-
-    </div>
-
-    <!-- VIEW 2: VISÃO GERAL CONSOLIDADA DA EQUIPE -->
-    <div id="view-consolidado" class="hidden space-y-6">
-      
-      <!-- Section Header -->
-      <div class="glass-card p-6 rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h2 class="text-xl font-extrabold text-white flex items-center gap-2">
-            <i class="fa-solid fa-grid-2 text-blue-400"></i>
-            Matriz Consolidada da Equipe
-          </h2>
-          <p class="text-xs text-slate-400">Comparativo visual de todos os corretores ativos e seus perfis hexagonais</p>
-        </div>
-        <div class="flex items-center gap-3">
-          <span class="text-xs text-slate-400">Ordenar por:</span>
-          <select id="sortConsolidado" onchange="renderConsolidatedGrid()" class="bg-slate-900 border border-slate-700 text-white text-xs rounded-xl px-3 py-1.5 focus:outline-none">
-            <option value="nota-desc">Maior Nota Ponderada</option>
-            <option value="nota-asc">Menor Nota Ponderada</option>
-            <option value="nome">Nome do Corretor</option>
-          </select>
+        <div id="managerEmpty" class="empty-state hidden">
+          <strong>Nenhuma placa encontrada</strong>
+          <span>Ajuste os filtros, navegue para outra semana ou clique em Nova Placa.</span>
         </div>
       </div>
-
-      <!-- CARDS GRID -->
-      <div id="consolidated-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        <!-- Rendered via JS -->
-      </div>
-    </div>
-
+    </section>
   </main>
 
-  <!-- FOOTER -->
-  <footer class="max-w-7xl mx-auto px-4 lg:px-8 mt-10 text-center text-xs text-slate-500 border-t border-slate-800/60 pt-6">
-    <p>© Matriz Hexagonal de Desempenho Imobiliário • Integração WhatsApp Painel + Gestão Presencial</p>
-  </footer>
+  <footer class="app-footer" id="footerStatus"></footer>
 
-  <!-- JAVASCRIPT LOGIC -->
+  <!-- MODAL: CRIAR / EDITAR PLACA -->
+  <div id="modalItem" class="modal-overlay" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="modalItemTitle">Nova Placa</h3>
+        <button type="button" class="modal-close" id="btnCloseItem">×</button>
+      </div>
+      <div class="modal-body">
+        <form id="itemForm" novalidate>
+          <div id="mError" class="form-alert" style="margin-bottom:12px;"></div>
+          <input type="hidden" id="mId" />
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="mTipo">Tipo</label>
+              <select id="mTipo">
+                <option value="Colocação">Colocação</option>
+                <option value="Retirada">Retirada</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="mStatus">Status</label>
+              <select id="mStatus">
+                <option value="Pendente">Pendente</option>
+                <option value="Em rota">Em rota</option>
+                <option value="Concluída">Concluída</option>
+                <option value="Cancelada">Cancelada</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="mData">Data <span class="req">*</span></label>
+              <input type="date" id="mData" />
+            </div>
+            <div class="form-group">
+              <label for="mTipoPlaca">Tipo de placa</label>
+              <select id="mTipoPlaca">
+                <option value="Padrão">Padrão</option>
+                <option value="Faixa">Faixa</option>
+                <option value="Banner">Banner</option>
+                <option value="Cavalete">Cavalete</option>
+                <option value="Outdoor">Outdoor</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="mCorretor">Corretor <span class="req">*</span></label>
+              <input type="text" id="mCorretor" />
+            </div>
+            <div class="form-group">
+              <label for="mCodigoImovel">Código do imóvel</label>
+              <input type="text" id="mCodigoImovel" />
+            </div>
+            <div class="form-group full">
+              <label for="mEndereco">Endereço <span class="req">*</span></label>
+              <input type="text" id="mEndereco" />
+            </div>
+            <div class="form-group full">
+              <label for="mBairro">Bairro <span class="req">*</span></label>
+              <input type="text" id="mBairro" />
+            </div>
+            <div class="form-group full">
+              <label for="mObservacoes">Observações</label>
+              <textarea id="mObservacoes"></textarea>
+            </div>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-light" id="btnCancelItem">Cancelar</button>
+        <button type="button" class="btn-yellow" id="btnSaveItem">Salvar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: AGENDAR RETIRADA -->
+  <div id="modalRetirada" class="modal-overlay" role="dialog" aria-modal="true">
+    <div class="modal-box" style="max-width:460px;">
+      <div class="modal-header">
+        <h3>Agendar Retirada</h3>
+        <button type="button" class="modal-close" id="btnCloseRet">×</button>
+      </div>
+      <div class="modal-body">
+        <form id="retForm" novalidate>
+          <input type="hidden" id="rOrigemId" />
+          <p id="rInfo" style="font-size:0.88rem; color:var(--text-muted); margin-bottom:12px;"></p>
+          <div class="form-grid" style="grid-template-columns:1fr;">
+            <div class="form-group">
+              <label for="rData">Data prevista da retirada <span class="req">*</span></label>
+              <input type="date" id="rData" />
+            </div>
+            <div class="form-group">
+              <label for="rObservacoes">Observações</label>
+              <textarea id="rObservacoes"></textarea>
+            </div>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-light" id="btnCancelRet">Cancelar</button>
+        <button type="button" class="btn-yellow" id="btnSaveRet">Confirmar Retirada</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: ORDEM DE ROTA (A4) -->
+  <div id="modalPrint" class="modal-overlay" role="dialog" aria-modal="true">
+    <div class="modal-box wide">
+      <div class="modal-header no-print">
+        <h3>Ordem de Rota — Pré-visualização (A4)</h3>
+        <button type="button" class="modal-close" id="btnClosePrint">×</button>
+      </div>
+      <div class="report-controls no-print">
+        <div class="rc-field">
+          <label for="pScope">Escopo</label>
+          <select id="pScope">
+            <option value="semana_pend_rota" selected>Apenas desta semana (Pendentes/Em rota)</option>
+            <option value="semana_ativas">Desta semana (Todas exceto canceladas)</option>
+            <option value="todas_pend_rota">Todas as pendentes/em rota</option>
+          </select>
+        </div>
+        <div class="rc-field">
+          <label for="pOrient">Orientação</label>
+          <select id="pOrient">
+            <option value="landscape" selected>Paisagem (A4)</option>
+            <option value="portrait">Retrato (A4)</option>
+          </select>
+        </div>
+        <label class="rc-check" style="margin-bottom:4px;">
+          <input type="checkbox" id="pSig" checked />
+          Coluna Visto / Assinatura / Horário em campo
+        </label>
+      </div>
+      <div id="printBlockedBanner" class="print-blocked-banner hidden no-print" role="alert">
+        O navegador bloqueou a janela automática de impressão. Use <strong>"Abrir em Nova Aba"</strong> ou <strong>"Baixar HTML da Rota"</strong> para imprimir ou salvar em PDF.
+      </div>
+      <div class="report-preview-bg">
+        <div id="printReportSheet"></div>
+      </div>
+      <div class="modal-footer no-print">
+        <button type="button" class="btn-light" id="btnPrintClose">Fechar</button>
+        <button type="button" class="btn-light" id="btnPrintDownload">Baixar HTML da Rota</button>
+        <button type="button" class="btn-blue" id="btnPrintOpenTab">Abrir em Nova Aba</button>
+        <button type="button" class="btn-yellow" id="btnPrintNow">Imprimir / Salvar PDF</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: CONFIGURAÇÕES -->
+  <div id="modalConfig" class="modal-overlay" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>Configurações</h3>
+        <button type="button" class="modal-close" id="btnCloseConfig">×</button>
+      </div>
+      <div class="modal-body">
+        <form id="cfgForm" novalidate>
+          <div class="form-grid" style="grid-template-columns:1fr;">
+            <div class="form-group">
+              <label for="cfgEmpresa">Nome da Empresa</label>
+              <input type="text" id="cfgEmpresa" />
+            </div>
+            <div class="form-group">
+              <label>Logo da Empresa (redimensionada máx. 240px, &lt; 40 KB para caber na planilha)</label>
+              <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+                <div class="logo-box" id="cfgLogoPreview"></div>
+                <button type="button" class="btn-blue btn-sm" id="btnCfgUpload">Enviar logo</button>
+                <button type="button" class="btn-light btn-sm" id="btnCfgResetLogo">Logo padrão</button>
+                <input type="file" id="cfgLogoFile" accept="image/*" class="hidden" />
+              </div>
+              <span id="cfgLogoInfo" style="font-size:0.76rem; color:var(--text-muted);"></span>
+            </div>
+            <hr style="border:none; border-top:1px solid var(--border-light);" />
+            <div class="form-group">
+              <label>Status da Conexão</label>
+              <div id="cfgConnStatus" style="font-size:0.84rem; font-weight:700; color:var(--blue-dark);"></div>
+            </div>
+            <div class="form-group">
+              <label for="cfgApiOverride">URL /exec temporária para teste neste navegador (opcional)</label>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <input type="text" id="cfgApiOverride" style="flex:1; min-width:200px;" placeholder="https://script.google.com/macros/s/.../exec" />
+                <button type="button" class="btn-light btn-sm" id="btnClearOverride">Limpar</button>
+                <button type="button" class="btn-blue btn-sm" id="btnTestPing">Testar Conexão</button>
+              </div>
+              <span style="font-size:0.75rem; color:var(--text-muted);">Atenção: para todos os corretores verem a API, cole a URL no <code>CONFIG_APP.API_URL</code> dentro do código.</span>
+              <div id="pingResult" style="font-size:0.8rem; font-weight:600; margin-top:4px;"></div>
+            </div>
+            <hr style="border:none; border-top:1px solid var(--border-light);" />
+            <div class="form-group">
+              <label>Links rápidos</label>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button type="button" class="btn-light btn-sm" id="btnCopyBroker">Copiar Formulário do Corretor</button>
+                <button type="button" class="btn-light btn-sm" id="btnCopyManager">Copiar Painel do Gestor</button>
+              </div>
+            </div>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-light" id="btnCancelConfig">Cancelar</button>
+        <button type="button" class="btn-yellow" id="btnSaveConfig">Salvar Configurações</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOASTS -->
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
   <script>
-    // DATA MATRIX FOR ALL BROKERS
-    const BROKERS_DATA = {
-      // LOCACAO
-      carla: {
-        id: 'carla',
-        name: 'Carla',
-        sector: 'locacao',
-        sectorLabel: 'Locação',
-        avatar: '👩‍💼',
-        resumo: 'Atendimento extremamente ágil no WhatsApp, porém necessita estruturar captação de estoque próprio e condução em objeções de negociação.',
-        scores: {
-          atendimento: 4.5,
-          mercado: 3.0,
-          negociacao: 2.5,
-          prospeccao: 2.0,
-          followup: 4.0,
-          postura: 3.5
-        },
-        whatsapp: {
-          atendimento: 'Tempo mediano de 1ª resposta: 4 min. Menos de 2% de mensagens sem retorno.',
-          mercado: 'Responde dúvidas básicas com velocidade, sem hesitação.',
-          negociacao: 'Perde o cliente quando surge objeção de valor de aluguel ou caução.',
-          prospeccao: 'Baixa interação com proprietários no painel (apenas 5 conversas/mês).',
-          followup: 'Usa etiquetas rigorosamente (D+1, D+3, D+7 aplicados em 90% da base).',
-          postura: 'N/A (Mensurável apenas via Gestor)'
-        },
-        gestor: {
-          atendimento: 'Excelente simpatia e abordagem acolhedora presencialmente.',
-          mercado: 'Domina garantias de locação (caução, seguro-fiança, fiador).',
-          negociacao: 'Hesita em reuniões presenciais de proposta com o proprietário.',
-          prospeccao: 'Não faz captação ativa de rua ou contatos com parceiros.',
-          followup: 'Organizada com agenda digital e envio de fichas.',
-          postura: 'Pontual e com excelente apresentação com os clientes.'
-        },
-        gaps: [
-          {
-            axis: 'Prospecção e Captação',
-            score: 2.0,
-            causa: 'Dependência de 95% dos leads vindos da recepção. Falta de rotina de prospecção ativa de novos imóveis.',
-            plano30: 'Realizar 15 contatos semanais com ex-clientes e proprietários para captação.',
-            plano45: 'Captar no mínimo 3 novos imóveis de locação dentro do preço de mercado.',
-            metric: 'Novos imóveis cadastrados no sistema'
-          },
-          {
-            axis: 'Negociação e Fechamento',
-            score: 2.5,
-            causa: 'Dificuldade em contornar objeções de valores de aluguel e exigência de garantias locatícias.',
-            plano30: 'Acompanhar 2 negociações de fechamento conduzidas pelo gestor ou corretor nota 5.',
-            plano45: 'Aumentar taxa de conversão de visita para proposta de 20% para 35%.',
-            metric: 'Conversão de Visitas → Propostas'
-          }
-        ]
-      },
-
-      priscila: {
-        id: 'priscila',
-        name: 'Priscila',
-        sector: 'locacao',
-        sectorLabel: 'Locação',
-        avatar: '👩‍💼',
-        resumo: 'Excelente fechadora de contratos presenciais, mas apresenta lentidão na 1ª resposta e falhas na cadência de follow-up digital.',
-        scores: {
-          atendimento: 2.5,
-          mercado: 3.5,
-          negociacao: 4.0,
-          prospeccao: 3.0,
-          followup: 2.0,
-          postura: 4.5
-        },
-        whatsapp: {
-          atendimento: 'Tempo mediano de 1ª resposta: 42 min. 14% de mensagens sem retorno após 18h.',
-          mercado: 'Oferece alternativas certeiras quando o imóvel pedido já foi alugado.',
-          negociacao: 'Alta conversão de conversa em proposta formal via WhatsApp.',
-          prospeccao: 'Contato frequente com proprietários antigos da carteira.',
-          followup: 'Leads ficam sem contato por mais de 5 dias sem motivo registrado.',
-          postura: 'N/A'
-        },
-        gestor: {
-          atendimento: 'Muito cordialmente presencial, porém perde leads digitais por demora.',
-          mercado: 'Leitura impecável de preços praticados nos bairros principais.',
-          negociacao: 'Firme na mesa de negociação, defende o valor do aluguel com propriedade.',
-          prospeccao: 'Traz boas captações vindas de indicação direta.',
-          followup: 'Desorganizada com anotações e registro de status dos clientes.',
-          postura: 'Postura executiva exemplar e grande empatia no presencial.'
-        },
-        gaps: [
-          {
-            axis: 'Organização e Follow-up',
-            score: 2.0,
-            causa: 'Falta de disciplina no registro de etiquetas e esquecimento de leads parados há mais de 3 dias.',
-            plano30: 'Adotar cadência obrigatória D+1, D+3 e D+7 com uso diário de etiquetas no WhatsApp.',
-            plano45: 'Zerar leads sem interação há mais de 48 horas no painel.',
-            metric: 'Leads zerados sem contato no painel'
-          },
-          {
-            axis: 'Atendimento e Rapport',
-            score: 2.5,
-            causa: 'Demora elevada na primeira resposta do WhatsApp, esfriando o lead da recepção.',
-            plano30: 'Atender 100% dos leads novos em no máximo 15 minutos durante o horário comercial.',
-            plano45: 'Reduzir taxa de abandono inicial para menos de 3%.',
-            metric: 'Tempo médio de 1ª resposta (< 15 min)'
-          }
-        ]
-      },
-
-      thiago: {
-        id: 'thiago',
-        name: 'Thiago',
-        sector: 'locacao',
-        sectorLabel: 'Locação',
-        avatar: '👨‍💼',
-        resumo: 'Referência de alta performance em locação. Equilíbrio perfeito entre velocidade digital, negociação e volume de captação.',
-        scores: {
-          atendimento: 4.5,
-          mercado: 4.5,
-          negociacao: 4.0,
-          prospeccao: 4.0,
-          followup: 4.5,
-          postura: 4.5
-        },
-        whatsapp: {
-          atendimento: 'Tempo médio 1ª resposta: 3 min. Taxa de conversão para visita: 48%.',
-          mercado: 'Responde dúvidas de vistoria e contrato de forma clara e estruturada.',
-          negociacao: 'Contorna objeções de garantia com soluções alternativas imediatas.',
-          prospeccao: 'Reativa base de ex-inquilinos mensalmente com novas oportunidades.',
-          followup: 'Funil impecável: 0 leads parados sem motivo.',
-          postura: 'N/A'
-        },
-        gestor: {
-          atendimento: 'Excelente condução presencial e pontualidade exemplar.',
-          mercado: 'Referência no time sobre leis de locação e seguros.',
-          negociacao: 'Fácil transição entre proprietário e inquilino na assinatura.',
-          prospeccao: 'Traz captações exclusivas com constância.',
-          followup: 'Documentação sempre completa e entregue no prazo.',
-          postura: 'Atua como mentor informal dos novos corretores.'
-        },
-        gaps: [
-          {
-            axis: 'Negociação e Fechamento',
-            score: 4.0,
-            causa: 'Ajuste fino para atingir a nota máxima (5.0): padronizar roteiros de desconto com proprietários.',
-            plano30: 'Criar matriz de argumentos de desconto mínimo para ser compartilhada com a equipe.',
-            plano45: 'Manter conversão de contrato assinado acima de 30% de todas as visitas.',
-            metric: 'Taxa de conversão Visita → Contrato'
-          },
-          {
-            axis: 'Prospecção e Captação',
-            score: 4.0,
-            causa: 'Aumentar foco em captação de imóveis de ticket alto na locação.',
-            plano30: 'Mapear 10 proprietários de imóveis comerciais/alto padrão.',
-            plano45: 'Fechar 2 captações exclusivas na região nobre.',
-            metric: 'Captações exclusivas alto padrão'
-          }
-        ]
-      },
-
-      // VENDAS
-      arthur: {
-        id: 'arthur',
-        name: 'Arthur',
-        sector: 'vendas',
-        sectorLabel: 'Vendas',
-        avatar: '👨‍💼',
-        resumo: 'Grande especialista técnico em financiamento e produto, porém com baixa disciplina de follow-up e pouca captação própria.',
-        scores: {
-          atendimento: 3.5,
-          mercado: 4.5,
-          negociacao: 4.0,
-          prospeccao: 2.5,
-          followup: 2.0,
-          postura: 4.0
-        },
-        whatsapp: {
-          atendimento: 'Atendimento educado, mas esquece de solicitar dados de qualificação rápida.',
-          mercado: 'Domina simuladores de financiamento Caixa/FGTS diretamente na conversa.',
-          negociacao: 'Recupera bem clientes que pedem desconto alegando juros altos.',
-          prospeccao: 'Quase zero conversas com proprietários no WhatsApp.',
-          followup: 'Muitos leads de vendas abandonados após a primeira recusa.',
-          postura: 'N/A'
-        },
-        gestor: {
-          atendimento: 'Ótima apresentação física e postura em reuniões.',
-          mercado: 'Fonte de consulta de toda a equipe para simulações complexas de crédito.',
-          negociacao: 'Conduz mesas de negociação com muita segurança.',
-          prospeccao: 'Não realiza prospecção de imóveis novos ou parcerias.',
-          followup: 'Falta de registro no histórico dos clientes.',
-          postura: 'Profissional e ético.'
-        },
-        gaps: [
-          {
-            axis: 'Organização e Follow-up',
-            score: 2.0,
-            causa: 'Abandona o lead de vendas após a 1ª objeção sem criar régua de nutrição de longo prazo.',
-            plano30: 'Implantar cadência de retomada a cada 15 dias para leads frios de vendas.',
-            plano45: 'Reativar 20 clientes antigos da base com novas opções de lançamentos.',
-            metric: 'Leads de vendas reativados'
-          },
-          {
-            axis: 'Prospecção e Captação',
-            score: 2.5,
-            causa: 'Dependência total dos leads distribuídos pela imobiliária.',
-            plano30: 'Fazer 1 ação semanal de prospecção em condomínios-alvo.',
-            plano45: 'Formalizar 2 novas captações de vendas com preço corrigido de mercado.',
-            metric: 'Captações formalizadas'
-          }
-        ]
-      },
-
-      izabel: {
-        id: 'izabel',
-        name: 'Izabel Araújo',
-        sector: 'vendas',
-        sectorLabel: 'Vendas',
-        avatar: '👩‍💼',
-        resumo: 'Top Performer de Vendas. Excelência na condução de reuniões de fechamento, relacionamento e acompanhamento rigoroso.',
-        scores: {
-          atendimento: 4.5,
-          mercado: 3.5,
-          negociacao: 4.5,
-          prospeccao: 4.0,
-          followup: 4.5,
-          postura: 4.5
-        },
-        whatsapp: {
-          atendimento: 'Tempo de resposta < 8 min. Personaliza mensagens pelo nome e preferências.',
-          mercado: 'Conhece bem a carteira e indica imóveis substitutos rapidamente.',
-          negociacao: 'Alta taxa de avanço de visita para proposta formal.',
-          prospeccao: 'Gera indicações constantemente de ex-compradores.',
-          followup: 'Organização impecável no WhatsApp com etiquetas e anotações.',
-          postura: 'N/A'
-        },
-        gestor: {
-          atendimento: 'Encanta os clientes nas visitas presenciais.',
-          mercado: 'Domina os bairros nobres, precisando apurar apenas produtos MCMV.',
-          negociacao: 'Fechadora nata na mesa de negociação com proprietários.',
-          prospeccao: 'Rede de contatos ativa gerando negócios recorrentes.',
-          followup: 'Processos de documentação e crédito sem atrasos.',
-          postura: 'Modelo de profissionalismo para os colegas.'
-        },
-        gaps: [
-          {
-            axis: 'Conhecimento de Mercado e Produto',
-            score: 3.5,
-            causa: 'Foco muito concentrado em imóveis prontos de médio/alto padrão, com menor domínio do segmento MCMV.',
-            plano30: 'Participar do treinamento interno sobre regras atualizadas do Minha Casa Minha Vida.',
-            plano45: 'Aumentar ofertas alternativas de lançamentos para leads de menor renda.',
-            metric: 'Simulações MCMV concluídas'
-          },
-          {
-            axis: 'Prospecção e Captação',
-            score: 4.0,
-            causa: 'Elevar captação exclusiva de imóveis de alta liquidez.',
-            plano30: 'Mapear 5 novos proprietários de imóveis em lançamentos recentes.',
-            plano45: 'Garantir 2 exclusividades de venda.',
-            metric: 'Contratos de Exclusividade'
-          }
-        ]
-      },
-
-      joao: {
-        id: 'joao',
-        name: 'João Lucas Franco',
-        sector: 'vendas',
-        sectorLabel: 'Vendas',
-        avatar: '👨‍💼',
-        resumo: 'Perfil em desenvolvimento. Apresenta dificuldades na primeira abordagem e falta de conhecimento detalhado da carteira.',
-        scores: {
-          atendimento: 2.0,
-          mercado: 2.5,
-          negociacao: 3.0,
-          prospeccao: 3.0,
-          followup: 3.5,
-          postura: 3.5
-        },
-        whatsapp: {
-          atendimento: 'Demora > 1 hora no primeiro contato. Respostas curtas sem perguntas de qualificação.',
-          mercado: 'Frequentemente responde "vou verificar" para perguntas simples de condomínio/IPTU.',
-          negociacao: 'Encaminha propostas, mas perde o cliente se o proprietário recusa a 1ª oferta.',
-          prospeccao: 'Realiza contatos ocasionais de captação.',
-          followup: 'Registra o status no WhatsApp, mas não reativa clientes frios.',
-          postura: 'N/A'
-        },
-        gestor: {
-          atendimento: 'Precisa melhorar postura de iniciativa durante a visita.',
-          mercado: 'Demonstra desconhecimento do estoque fora dos imóveis do anúncio.',
-          negociacao: 'Inseguro durante conversas diretas de proposta.',
-          prospeccao: 'Traz algumas opções, mas frequentemente fora do preço de mercado.',
-          followup: 'Pontual e organizado administrativamente.',
-          postura: 'Boa vontade, aceita feedbacks construtivos.'
-        },
-        gaps: [
-          {
-            axis: 'Atendimento e Rapport',
-            score: 2.0,
-            causa: 'Falta de roteiro estruturado de qualificação inicial e lentidão na resposta inicial.',
-            plano30: 'Adotar script padrão de qualificação (orçamento, bairro, prazo) com resposta em até 15 min.',
-            plano45: 'Elevar taxa de agendamento de visita de 10% para 25% dos leads atendidos.',
-            metric: 'Taxa de agendamento de visitas'
-          },
-          {
-            axis: 'Conhecimento de Mercado e Produto',
-            score: 2.5,
-            causa: 'Pouco estudo da carteira de imóveis da imobiliária e regras de financiamento.',
-            plano30: 'Realizar estudo semanal de 10 imóveis do estoque e simulações de crédito com o Arthur.',
-            plano45: 'Eliminar a resposta "vou verificar" em dúvidas básicas de imóveis anunciados.',
-            metric: 'Avaliação teórica de produtos/crédito'
-          }
-        ]
-      },
-
-      murilo: {
-        id: 'murilo',
-        name: 'Murilo',
-        sector: 'vendas',
-        sectorLabel: 'Vendas',
-        avatar: '👨‍💼',
-        resumo: 'Ótimo relacionamento e postura presencial, porém trava em negociações complexas e não gera estoque próprio.',
-        scores: {
-          atendimento: 4.0,
-          mercado: 4.0,
-          negociacao: 2.5,
-          prospeccao: 2.0,
-          followup: 3.5,
-          postura: 4.0
-        },
-        whatsapp: {
-          atendimento: 'Atendimento rápido e muito simpático. Cria bom vínculo inicial.',
-          mercado: 'Conhece bem as características dos imóveis anunciados.',
-          negociacao: 'Aceita o "vou pensar" do cliente sem propor alternativa ou fechamento.',
-          prospeccao: 'Não conversa com novos proprietários no WhatsApp.',
-          followup: 'Mantém conversas ativas por vários dias.',
-          postura: 'N/A'
-        },
-        gestor: {
-          atendimento: 'Muito elogiado pelos clientes pela cordialidade na visita.',
-          mercado: 'Boa leitura de bairros e potencial de valorização.',
-          negociacao: 'Dificuldade para fechar o negócio quando há objeção forte de valor ou avaliação de imóvel usado.',
-          prospeccao: 'Sem captações formalizadas nos últimos 60 dias.',
-          followup: 'Cumpre compromissos agendados.',
-          postura: 'Excelente postura corporativa.'
-        },
-        gaps: [
-          {
-            axis: 'Prospecção e Captação',
-            score: 2.0,
-            causa: 'Falta de rotina para prospecção ativa de novos imóveis e parcerias.',
-            plano30: 'Estabelecer meta de 3 abordagens de captação por semana com proprietários.',
-            plano45: 'Formalizar ao menos 2 captações com documentação completa.',
-            metric: 'Captações de vendas efetuadas'
-          },
-          {
-            axis: 'Negociação e Fechamento',
-            score: 2.5,
-            causa: 'Falta de técnicas para contornar objeções de fechamento e contraproposta.',
-            plano30: 'Treinar simulações de contorno de objeções de preço e "vou pensar" com o Gestor.',
-            plano45: 'Aumentar a conversão de proposta em contrato assinado de 15% para 30%.',
-            metric: 'Conversão Proposta → Contrato'
-          }
-        ]
-      },
-
-      vinicius: {
-        id: 'vinicius',
-        name: 'Vinícius Carvalho',
-        sector: 'vendas',
-        sectorLabel: 'Vendas',
-        avatar: '👨‍💼',
-        resumo: 'Forte em fechamento e negociação presencial, mas com gaps em organização de follow-up e postura em compromissos.',
-        scores: {
-          atendimento: 3.0,
-          mercado: 4.0,
-          negociacao: 4.5,
-          prospeccao: 3.5,
-          followup: 2.5,
-          postura: 3.0
-        },
-        whatsapp: {
-          atendimento: 'Responde no mesmo dia, porém sem padrão de horário.',
-          mercado: 'Responde dúvidas financeiras com muita precisão.',
-          negociacao: 'Excelente na condução de propostas e contrapropostas.',
-          prospeccao: 'Movimenta contatos de parceiros e investidores.',
-          followup: 'Muitos leads sem etiqueta e histórico desatualizado no painel.',
-          postura: 'N/A'
-        },
-        gestor: {
-          atendimento: 'Direto ao ponto nas visitas.',
-          mercado: 'Entende profundamente de valores por m² e investimento.',
-          negociacao: 'Grande capacidade de persuasão em mesas de negociação.',
-          prospeccao: 'Trouxe boas captações exclusivas.',
-          followup: 'Esquece de registrar o andamento dos processos no sistema.',
-          postura: 'Atrasos ocasionais em reuniões de alinhamento interno.'
-        },
-        gaps: [
-          {
-            axis: 'Organização e Follow-up',
-            score: 2.5,
-            causa: 'Desatenção no registro de status dos clientes e atualização das etapas no WhatsApp.',
-            plano30: 'Reservar 20 minutos no fim do dia para atualizar todas as etiquetas do painel.',
-            plano45: 'Alcançar 100% dos leads de vendas ativas etiquetados corretamente.',
-            metric: 'Auditoria de etiquetas do painel'
-          },
-          {
-            axis: 'Postura e Execução Presencial',
-            score: 3.0,
-            causa: 'Necessidade de melhorar pontualidade nas reuniões de equipe e prazos internos de documentação.',
-            plano30: 'Garantir presença pontual nas reuniões matinais de alinhamento.',
-            plano45: 'Entregar documentos de propostas no mesmo dia do aceite.',
-            metric: 'Índice de pontualidade e entrega de docs'
-          }
-        ]
-      },
-
-      nivea: {
-        id: 'nivea',
-        name: 'Nivea',
-        sector: 'vendas',
-        sectorLabel: 'Vendas',
-        avatar: '👩‍💼',
-        resumo: 'Atendimento e organização impecáveis no WhatsApp. Necessita expandir captações e aprofundar produtos de financiamento.',
-        scores: {
-          atendimento: 4.0,
-          mercado: 3.0,
-          negociacao: 3.5,
-          prospeccao: 2.5,
-          followup: 4.0,
-          postura: 4.0
-        },
-        whatsapp: {
-          atendimento: 'Resposta rápida, tom acolhedor e qualificação eficiente.',
-          mercado: 'Informa dados básicos do imóvel, mas transfere dúvidas complexas de crédito.',
-          negociacao: 'Conduz o cliente até a visita com ótima taxa de sucesso.',
-          prospeccao: 'Pouca prospecção de proprietários no painel.',
-          followup: 'Excelente uso de etiquetas e agendamentos de retorno.',
-          postura: 'N/A'
-        },
-        gestor: {
-          atendimento: 'Excelente escuta ativa nas conversas com compradores.',
-          mercado: 'Precisa dominar regras de FGTS, ITBI e financiamentos Caixa.',
-          negociacao: 'Honesta e transparente nas propostas.',
-          prospeccao: 'Dependente da recepção para gerar novos negócios.',
-          followup: 'Cadência diária e muito disciplinada.',
-          postura: 'Profissionalismo e comprometimento exemplar.'
-        },
-        gaps: [
-          {
-            axis: 'Prospecção e Captação',
-            score: 2.5,
-            causa: 'Baixa captação ativa de novos imóveis e pouca atuação com proprietários.',
-            plano30: 'Mapear 10 proprietários na região de atuação e realizar contato de oferta de serviços.',
-            plano45: 'Trazer 2 novos imóveis para a carteira de vendas.',
-            metric: 'Novos imóveis captados'
-          },
-          {
-            axis: 'Conhecimento de Mercado e Produto',
-            score: 3.0,
-            causa: 'Dependência do setor financeiro para tirar dúvidas de enquadramento de crédito.',
-            plano30: 'Realizar 5 simulações completas de crédito com apoio do correspondente bancário.',
-            plano45: 'Apresentar opções de crédito de forma autônoma na 1ª reunião.',
-            metric: 'Autonomia em simulações de crédito'
-          }
-        ]
-      }
+    const CONFIG_APP = {
+      API_URL: '', // Cole aqui a URL /exec do seu Google Apps Script
+      EMPRESA_NOME_PADRAO: 'Minha Imobiliária',
+      EMPRESA_LOGO_PADRAO: '' // Opcional: data:image/... ou URL https://
     };
 
-    // WEIGHTS BY SECTOR
-    const SECTOR_WEIGHTS = {
-      locacao: { atendimento: 0.25, mercado: 0.15, negociacao: 0.15, prospeccao: 0.10, followup: 0.25, postura: 0.10 },
-      vendas: { atendimento: 0.15, mercado: 0.25, negociacao: 0.25, prospeccao: 0.15, followup: 0.10, postura: 0.10 }
-    };
+    (function () {
+      'use strict';
 
-    // CURRENT APP STATE
-    let currentSector = 'todos';
-    let currentBrokerId = 'carla';
-    let currentView = 'dashboard';
-    let chartInstance = null;
+      const KEY_DATA = 'placasApp_v4';
+      const KEY_INIT = 'placasApp_iniciado_v4';
+      const KEY_CFG = 'placasApp_config_v4';
+      const KEY_OVERRIDE = 'placasApp_apiOverride_v4';
+      const KEY_BROKER = 'placasApp_ultimoCorretor_v4';
+      const KEY_TOKEN = 'placasApp_gestorToken_v4';
 
-    // COMPETENCY LABELS & KEYS
-    const COMPETENCIES = [
-      { key: 'atendimento', label: '1. Atendimento e Rapport' },
-      { key: 'mercado', label: '2. Mercado e Produto' },
-      { key: 'negociacao', label: '3. Negociação e Fechamento' },
-      { key: 'prospeccao', label: '4. Prospecção e Captação' },
-      { key: 'followup', label: '5. Organização e Follow-up' },
-      { key: 'postura', label: '6. Postura e Presencial' }
-    ];
+      const DEFAULT_LOGO_SVG =
+        '<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Logo">' +
+        '<path d="M10 30L28 14L46 30V52H10V30Z" fill="#0B3C74"/>' +
+        '<path d="M22 52V38H34V52" fill="#DBEAFE"/>' +
+        '<path d="M6 31L28 11L50 31" stroke="#FACC15" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>' +
+        '<rect x="44" y="20" width="16" height="14" rx="2.5" fill="#FACC15" stroke="#0B3C74" stroke-width="2"/>' +
+        '<rect x="47" y="24" width="10" height="2.2" rx="1" fill="#0B3C74"/>' +
+        '<rect x="48" y="28" width="8" height="2.2" rx="1" fill="#0B3C74"/>' +
+        '<rect x="50.5" y="34" width="3" height="19" rx="1" fill="#1D4ED8"/>' +
+        '</svg>';
 
-    // INITIALIZATION
-    window.onload = function() {
-      calculateAllWeightedScores();
-      updateBrokerSelectOptions();
-      updateGlobalStats();
-      renderCurrentView();
-    };
+      let storageOk = false;
+      let memoryData = [];
+      let placas = [];
+      let empresaNome = CONFIG_APP.EMPRESA_NOME_PADRAO;
+      let empresaLogo = CONFIG_APP.EMPRESA_LOGO_PADRAO;
+      let apiOverride = '';
+      let gestorToken = '';
+      let viewMode = 'corretor';
+      let periodMode = 'semana';
+      let semanaAtual = getMondayStr(todayStr());
+      let filtroTipo = 'todos';
+      let filtroStatus = 'todos';
+      let busca = '';
+      let highlightId = null;
+      let pendingDeleteId = null;
+      let printTimerId = null;
 
-    // CALCULATE WEIGHTED SCORE FOR EACH BROKER
-    function calculateWeightedScore(broker) {
-      const weights = SECTOR_WEIGHTS[broker.sector];
-      let total = 0;
-      for (let key in broker.scores) {
-        total += broker.scores[key] * (weights[key] || 0.166);
+      // ========== DATAS LOCAIS (SEM new Date('YYYY-MM-DD') UTC) ==========
+      function pad2(n) { return String(n).padStart(2, '0'); }
+      function dateToYMD(d) { return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+      function todayStr() { return dateToYMD(new Date()); }
+      function parseYMD(str) {
+        const p = String(str || '').split('-');
+        if (p.length !== 3) return new Date();
+        return new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
       }
-      return parseFloat(total.toFixed(2));
-    }
-
-    function calculateAllWeightedScores() {
-      for (let id in BROKERS_DATA) {
-        BROKERS_DATA[id].finalScore = calculateWeightedScore(BROKERS_DATA[id]);
+      function addDaysStr(str, days) {
+        const d = parseYMD(str);
+        d.setDate(d.getDate() + days);
+        return dateToYMD(d);
       }
-    }
+      function getMondayStr(str) {
+        const d = parseYMD(str || todayStr());
+        const dow = d.getDay();
+        const diff = dow === 0 ? -6 : 1 - dow;
+        d.setDate(d.getDate() + diff);
+        return dateToYMD(d);
+      }
+      function formatBR(str) {
+        if (!str) return '--/--/----';
+        const p = String(str).split('-');
+        return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : str;
+      }
+      function formatWeekRange(mondayStr) {
+        const sunStr = addDaysStr(mondayStr, 6);
+        return formatBR(mondayStr).slice(0, 5) + ' a ' + formatBR(sunStr).slice(0, 5);
+      }
+      function escapeHtml(val) {
+        return String(val == null ? '' : val)
+          .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+      }
+      function gerarId() { return 'pl_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7); }
+      function gerarProtocolo() {
+        const y = todayStr().slice(0, 4);
+        const n = String(placas.length + 1).padStart(4, '0');
+        return 'PL-' + y + '-' + n;
+      }
 
-    // GLOBAL STATS UPDATE
-    function updateGlobalStats() {
-      const brokers = Object.values(BROKERS_DATA);
-      const total = brokers.length;
-      
-      const sumScores = brokers.reduce((acc, b) => acc + b.finalScore, 0);
-      const media = (sumScores / total).toFixed(2);
-      
-      document.getElementById('stat-total-corretores').innerText = `${total} Corretores`;
-      document.getElementById('stat-media-geral').innerText = `${media} / 5.0`;
+      // ========== STORAGE ==========
+      function testStorage() {
+        try {
+          window.localStorage.setItem('__test_pl_v4__', '1');
+          window.localStorage.removeItem('__test_pl_v4__');
+          return true;
+        } catch (e) { return false; }
+      }
+      function getApiUrl() { return String(apiOverride || CONFIG_APP.API_URL || '').trim(); }
+      function isConnected() { return !!getApiUrl(); }
 
-      // Top Performer
-      const sorted = [...brokers].sort((a,b) => b.finalScore - a.finalScore);
-      document.getElementById('stat-top-performer').innerText = `${sorted[0].name} (${sorted[0].finalScore})`;
-    }
+      function loadConfigStorage() {
+        if (!storageOk) return;
+        try {
+          apiOverride = window.localStorage.getItem(KEY_OVERRIDE) || '';
+          const raw = window.localStorage.getItem(KEY_CFG);
+          if (raw) {
+            const c = JSON.parse(raw);
+            if (c.empresaNome) empresaNome = c.empresaNome;
+            if (typeof c.empresaLogo === 'string') empresaLogo = c.empresaLogo;
+          }
+        } catch (e) { /* ignora */ }
+      }
+      function saveConfigStorage() {
+        if (!storageOk) return;
+        try {
+          window.localStorage.setItem(KEY_CFG, JSON.stringify({ empresaNome, empresaLogo }));
+          if (apiOverride) window.localStorage.setItem(KEY_OVERRIDE, apiOverride);
+          else window.localStorage.removeItem(KEY_OVERRIDE);
+        } catch (e) { /* ignora */ }
+      }
 
-    // FILTER SECTOR
-    function setSectorFilter(sector) {
-      currentSector = sector;
-      
-      // Update UI Buttons
-      ['todos', 'locacao', 'vendas'].forEach(s => {
-        const btn = document.getElementById(`btn-sec-${s}`);
-        if (s === sector) {
-          btn.className = 'px-3 py-1.5 rounded-lg text-white bg-blue-600 shadow-sm font-bold transition-all';
+      function seedExamples() {
+        const hoje = todayStr();
+        const amanha = addDaysStr(hoje, 1);
+        const now = new Date().toISOString();
+        return [
+          {
+            id: gerarId(), protocolo: 'PL-' + hoje.slice(0, 4) + '-0001',
+            tipo: 'Colocação', status: 'Pendente', data: amanha,
+            corretor: 'Mariana Souza', codigoImovel: 'CA-1042',
+            endereco: 'Av. Santos Dumont, 1500', bairro: 'Aldeota',
+            tipoPlaca: 'Padrão', observacoes: 'Exemplo inicial — portaria na entrada principal.',
+            criadoEm: now, atualizadoEm: now, origemId: '', retiradaAgendadaId: ''
+          },
+          {
+            id: gerarId(), protocolo: 'PL-' + hoje.slice(0, 4) + '-0002',
+            tipo: 'Colocação', status: 'Concluída', data: hoje,
+            corretor: 'Ricardo Lima', codigoImovel: 'AP-2088',
+            endereco: 'Rua Barão de Studart, 890', bairro: 'Meireles',
+            tipoPlaca: 'Banner', observacoes: 'Exemplo concluído para exibir em Placas na Rua.',
+            criadoEm: now, atualizadoEm: now, origemId: '', retiradaAgendadaId: ''
+          }
+        ];
+      }
+
+      function loadLocalData() {
+        if (!storageOk) {
+          if (memoryData.length === 0) memoryData = seedExamples();
+          placas = memoryData.slice();
+          return;
+        }
+        try {
+          if (!window.localStorage.getItem(KEY_INIT)) {
+            placas = seedExamples();
+            saveLocalData();
+          } else {
+            const raw = window.localStorage.getItem(KEY_DATA);
+            const parsed = raw ? JSON.parse(raw) : [];
+            placas = Array.isArray(parsed) ? parsed : [];
+          }
+        } catch (e) { placas = []; }
+      }
+
+      function saveLocalData() {
+        memoryData = placas.slice();
+        if (!storageOk) return;
+        try {
+          window.localStorage.setItem(KEY_DATA, JSON.stringify(placas));
+          window.localStorage.setItem(KEY_INIT, 'true');
+        } catch (e) { showToast('Erro ao salvar no navegador. Use Backup JSON.', 'error'); }
+      }
+
+      // ========== API ==========
+      async function apiCall(payload) {
+        const url = getApiUrl();
+        if (!url) throw new Error('API_URL não configurada.');
+        let resp;
+        try {
+          resp = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            redirect: 'follow',
+            body: JSON.stringify(payload)
+          });
+        } catch (e) { throw new Error('Falha de rede ao conectar com o Google Apps Script.'); }
+        const txt = await resp.text();
+        let data;
+        try { data = JSON.parse(txt); }
+        catch (e) { throw new Error('Resposta inválida do servidor.'); }
+
+        if (data && data.unauthorized) {
+          clearToken();
+          switchView('login');
+          const err = document.getElementById('loginError');
+          err.textContent = 'Sessão expirada. Faça login novamente.';
+          err.classList.add('show');
+          throw new Error(data.error || 'Sessão expirada.');
+        }
+        return data;
+      }
+
+      function clearToken() {
+        gestorToken = '';
+        try { window.sessionStorage.removeItem(KEY_TOKEN); } catch (e) { /* ignora */ }
+      }
+
+      // ========== UI HELPERS ==========
+      function showToast(msg, type) {
+        const box = document.getElementById('toastContainer');
+        const el = document.createElement('div');
+        el.className = 'toast' + (type === 'error' ? ' error' : (type === 'success' ? ' success' : ''));
+        el.textContent = msg;
+        box.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          el.style.transition = 'opacity 0.25s ease';
+          setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, 260);
+        }, 3800);
+      }
+
+      function renderLogoInto(el) {
+        if (!el) return;
+        if (empresaLogo) el.innerHTML = '<img src="' + escapeHtml(empresaLogo) + '" alt="Logo" />';
+        else el.innerHTML = DEFAULT_LOGO_SVG;
+      }
+
+      function renderBranding() {
+        document.getElementById('headerCompanyName').textContent = empresaNome || CONFIG_APP.EMPRESA_NOME_PADRAO;
+        renderLogoInto(document.getElementById('headerLogoBox'));
+        renderLogoInto(document.getElementById('cfgLogoPreview'));
+        const modoTxt = isConnected()
+          ? 'Conectado ao Google Apps Script'
+          : 'Modo Local de Teste';
+        const stTxt = storageOk ? 'localStorage ativo' : 'Fallback em memória';
+        document.getElementById('footerStatus').textContent = modoTxt + ' • ' + stTxt;
+      }
+
+      function switchView(mode) {
+        viewMode = mode;
+        document.getElementById('viewBroker').classList.toggle('hidden', mode !== 'corretor');
+        document.getElementById('viewManagerLogin').classList.toggle('hidden', mode !== 'login');
+        document.getElementById('viewManager').classList.toggle('hidden', mode !== 'gestor');
+        document.getElementById('btnGoManager').classList.toggle('hidden', mode !== 'corretor');
+        document.getElementById('managerHeaderBtns').classList.toggle('hidden', mode !== 'gestor');
+        if (mode === 'corretor') {
+          document.getElementById('brokerLocalBanner').classList.toggle('hidden', isConnected());
+        } else if (mode === 'gestor') {
+          renderManager();
+        }
+      }
+
+      // ========== MODO CORRETOR ==========
+      function setBrokerType(tipo) {
+        const v = tipo === 'Retirada' ? 'Retirada' : 'Colocação';
+        document.getElementById('bTipo').value = v;
+        document.getElementById('bTypeColocacao').className = 'type-btn' + (v === 'Colocação' ? ' active-colocacao' : '');
+        document.getElementById('bTypeRetirada').className = 'type-btn' + (v === 'Retirada' ? ' active-retirada' : '');
+      }
+
+      function updateBrokerWeekPill() {
+        const dt = document.getElementById('bData').value || todayStr();
+        const seg = getMondayStr(dt);
+        document.getElementById('bWeekPill').textContent = 'Semana: ' + formatWeekRange(seg);
+      }
+
+      function clearBrokerErrors() {
+        ['bData', 'bCorretor', 'bEndereco', 'bBairro'].forEach(id => {
+          document.getElementById(id).classList.remove('is-invalid');
+          document.getElementById('err_' + id).classList.remove('show');
+        });
+        const g = document.getElementById('brokerGlobalError');
+        g.textContent = ''; g.classList.remove('show');
+      }
+
+      async function submitBroker() {
+        clearBrokerErrors();
+        const placaInput = {
+          tipo: document.getElementById('bTipo').value === 'Retirada' ? 'Retirada' : 'Colocação',
+          data: document.getElementById('bData').value.trim(),
+          corretor: document.getElementById('bCorretor').value.trim(),
+          codigoImovel: document.getElementById('bCodigoImovel').value.trim(),
+          endereco: document.getElementById('bEndereco').value.trim(),
+          bairro: document.getElementById('bBairro').value.trim(),
+          tipoPlaca: document.getElementById('bTipoPlaca').value,
+          observacoes: document.getElementById('bObservacoes').value.trim()
+        };
+
+        let bad = false;
+        if (!placaInput.data) { document.getElementById('bData').classList.add('is-invalid'); document.getElementById('err_bData').classList.add('show'); bad = true; }
+        if (!placaInput.corretor) { document.getElementById('bCorretor').classList.add('is-invalid'); document.getElementById('err_bCorretor').classList.add('show'); bad = true; }
+        if (!placaInput.endereco) { document.getElementById('bEndereco').classList.add('is-invalid'); document.getElementById('err_bEndereco').classList.add('show'); bad = true; }
+        if (!placaInput.bairro) { document.getElementById('bBairro').classList.add('is-invalid'); document.getElementById('err_bBairro').classList.add('show'); bad = true; }
+        if (bad) return;
+
+        if (storageOk) {
+          try { window.localStorage.setItem(KEY_BROKER, placaInput.corretor); } catch (e) { /* ignora */ }
+        }
+
+        const btn = document.getElementById('btnBrokerSubmit');
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner"></span> Enviando...';
+
+        try {
+          let created = null;
+          if (isConnected()) {
+            const res = await apiCall({ action: 'criar', placa: placaInput });
+            if (!res || !res.ok) throw new Error((res && res.error) || 'Não foi possível registrar.');
+            created = res.placa;
+          } else {
+            loadLocalData();
+            const now = new Date().toISOString();
+            created = Object.assign({
+              id: gerarId(), protocolo: gerarProtocolo(), status: 'Pendente',
+              criadoEm: now, atualizadoEm: now, origemId: '', retiradaAgendadaId: ''
+            }, placaInput);
+            placas.unshift(created);
+            saveLocalData();
+          }
+
+          document.getElementById('sucProtocolo').textContent = created.protocolo || created.id;
+          document.getElementById('sucResumo').innerHTML =
+            '<div><strong>Tipo:</strong> ' + escapeHtml(created.tipo) + '</div>' +
+            '<div><strong>Data:</strong> ' + escapeHtml(formatBR(created.data)) + ' (Semana ' + escapeHtml(formatWeekRange(getMondayStr(created.data))) + ')</div>' +
+            '<div><strong>Corretor:</strong> ' + escapeHtml(created.corretor) + '</div>' +
+            (created.codigoImovel ? '<div><strong>Código:</strong> ' + escapeHtml(created.codigoImovel) + '</div>' : '') +
+            '<div><strong>Endereço:</strong> ' + escapeHtml(created.endereco) + ' — ' + escapeHtml(created.bairro) + '</div>' +
+            '<div><strong>Tipo de placa:</strong> ' + escapeHtml(created.tipoPlaca) + '</div>';
+
+          document.getElementById('brokerFormCard').classList.add('hidden');
+          document.getElementById('brokerSuccessCard').classList.remove('hidden');
+          showToast('Solicitação enviada!', 'success');
+        } catch (err) {
+          const g = document.getElementById('brokerGlobalError');
+          g.textContent = err.message || 'Erro ao enviar solicitação.';
+          g.classList.add('show');
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'Enviar Solicitação';
+        }
+      }
+
+      function resetBrokerForm() {
+        clearBrokerErrors();
+        document.getElementById('bCodigoImovel').value = '';
+        document.getElementById('bEndereco').value = '';
+        document.getElementById('bBairro').value = '';
+        document.getElementById('bObservacoes').value = '';
+        document.getElementById('bData').value = todayStr();
+        updateBrokerWeekPill();
+        document.getElementById('brokerSuccessCard').classList.add('hidden');
+        document.getElementById('brokerFormCard').classList.remove('hidden');
+      }
+
+      // ========== AUTENTICAÇÃO ==========
+      async function openManagerArea() {
+        if (!isConnected()) {
+          loadLocalData();
+          switchView('gestor');
+          return;
+        }
+        try { gestorToken = window.sessionStorage.getItem(KEY_TOKEN) || ''; } catch (e) { gestorToken = ''; }
+        if (gestorToken) {
+          try {
+            const v = await apiCall({ action: 'verificar_sessao', token: gestorToken });
+            if (v && v.ok && v.autenticado) {
+              await loadFromApi(true);
+              switchView('gestor');
+              return;
+            }
+          } catch (e) { /* segue para login */ }
+          clearToken();
+        }
+        document.getElementById('loginError').classList.remove('show');
+        document.getElementById('loginPassword').value = '';
+        switchView('login');
+      }
+
+      async function doLogin() {
+        const senha = document.getElementById('loginPassword').value.trim();
+        const err = document.getElementById('loginError');
+        err.classList.remove('show');
+        if (!senha) { err.textContent = 'Informe a senha do gestor.'; err.classList.add('show'); return; }
+        const btn = document.getElementById('btnLoginSubmit');
+        btn.disabled = true; btn.textContent = 'Entrando...';
+        try {
+          const res = await apiCall({ action: 'login', senha });
+          if (!res || !res.ok || !res.token) {
+            err.textContent = (res && res.error) || 'Senha incorreta.';
+            err.classList.add('show');
+            return;
+          }
+          gestorToken = res.token;
+          try { window.sessionStorage.setItem(KEY_TOKEN, gestorToken); } catch (e) { /* ignora */ }
+          await loadFromApi(true);
+          switchView('gestor');
+          showToast('Login realizado!', 'success');
+        } catch (e) {
+          err.textContent = e.message || 'Erro ao fazer login.';
+          err.classList.add('show');
+        } finally {
+          btn.disabled = false; btn.textContent = 'Entrar';
+        }
+      }
+
+      async function doLogout() {
+        if (isConnected() && gestorToken) {
+          try { await apiCall({ action: 'logout', token: gestorToken }); } catch (e) { /* ignora */ }
+        }
+        clearToken();
+        switchView('corretor');
+      }
+
+      async function loadFromApi(silent) {
+        if (!isConnected()) { loadLocalData(); renderManager(); return; }
+        try {
+          const res = await apiCall({ action: 'listar', token: gestorToken });
+          if (!res || !res.ok) throw new Error((res && res.error) || 'Erro ao carregar dados.');
+          placas = Array.isArray(res.placas) ? res.placas : [];
+          if (res.config) {
+            if (res.config.empresaNome) empresaNome = res.config.empresaNome;
+            if (typeof res.config.empresaLogo === 'string') empresaLogo = res.config.empresaLogo;
+            renderBranding();
+          }
+          renderManager();
+          if (!silent) showToast('Lista atualizada!', 'success');
+        } catch (e) {
+          if (!silent) showToast(e.message || 'Erro ao atualizar.', 'error');
+        }
+      }
+
+      // ========== REGRAS DE NEGÓCIO ==========
+      function statusClass(st) {
+        if (st === 'Em rota') return 'st-em_rota';
+        if (st === 'Concluída') return 'st-concluida';
+        if (st === 'Cancelada') return 'st-cancelada';
+        return 'st-pendente';
+      }
+
+      function isAtrasada(item) {
+        if (!item) return false;
+        if (item.status !== 'Pendente' && item.status !== 'Em rota') return false;
+        return String(item.data || '') < todayStr();
+      }
+
+      function getPlacasNaRua() {
+        const retConcluidas = {};
+        placas.forEach(r => {
+          if (r && r.tipo === 'Retirada' && r.status === 'Concluída' && r.origemId) {
+            retConcluidas[r.origemId] = true;
+          }
+        });
+        return placas.filter(r => r && r.tipo === 'Colocação' && r.status === 'Concluída' && !retConcluidas[r.id]);
+      }
+
+      function hasActiveRetirada(colId) {
+        return placas.some(r => r && r.tipo === 'Retirada' && r.origemId === colId && r.status !== 'Cancelada');
+      }
+
+      function inCurrentWeek(item) {
+        const sun = addDaysStr(semanaAtual, 6);
+        const d = String(item.data || '');
+        return d >= semanaAtual && d <= sun;
+      }
+
+      function getFiltered() {
+        const q = busca.trim().toLowerCase();
+        return placas
+          .filter(r => {
+            if (!r) return false;
+            if (filtroStatus === 'atrasada') {
+              if (!isAtrasada(r)) return false;
+            } else if (periodMode === 'semana') {
+              if (!inCurrentWeek(r)) return false;
+            }
+            if (filtroTipo !== 'todos' && r.tipo !== filtroTipo) return false;
+            if (filtroStatus !== 'todos' && filtroStatus !== 'atrasada' && r.status !== filtroStatus) return false;
+            if (q) {
+              const hay = [r.corretor, r.endereco, r.bairro, r.codigoImovel, r.protocolo, r.tipoPlaca, r.observacoes]
+                .map(v => String(v || '').toLowerCase()).join(' ');
+              if (hay.indexOf(q) === -1) return false;
+            }
+            return true;
+          })
+          .sort((a, b) => {
+            const c = String(a.data || '').localeCompare(String(b.data || ''));
+            return c !== 0 ? c : String(a.bairro || '').localeCompare(String(b.bairro || ''));
+          });
+      }
+
+      // ========== RENDERIZAÇÃO GESTOR ==========
+      function renderManager() {
+        document.getElementById('managerLocalBanner').classList.toggle('hidden', isConnected());
+        document.getElementById('btnViewWeek').classList.toggle('active', periodMode === 'semana');
+        document.getElementById('btnViewAll').classList.toggle('active', periodMode === 'todas');
+        document.getElementById('weekLabel').textContent = periodMode === 'semana'
+          ? 'Semana: ' + formatWeekRange(semanaAtual)
+          : 'Todas as semanas';
+
+        const base = periodMode === 'semana' ? placas.filter(inCurrentWeek) : placas;
+        const atrasAll = placas.filter(isAtrasada);
+
+        const alertEl = document.getElementById('overdueAlert');
+        if (atrasAll.length > 0) {
+          alertEl.classList.remove('hidden');
+          document.getElementById('overdueAlertText').innerHTML =
+            '<strong>' + atrasAll.length + ' pendência(s) atrasada(s)</strong> (data anterior a hoje).';
         } else {
-          btn.className = 'px-3 py-1.5 rounded-lg text-slate-400 hover:text-white transition-all';
+          alertEl.classList.add('hidden');
         }
-      });
 
-      updateBrokerSelectOptions();
+        document.getElementById('kpiTotal').textContent = base.length;
+        document.getElementById('kpiColocacoes').textContent = base.filter(r => r.tipo === 'Colocação').length;
+        document.getElementById('kpiRetiradas').textContent = base.filter(r => r.tipo === 'Retirada').length;
+        document.getElementById('kpiPendRota').textContent = base.filter(r => r.status === 'Pendente' || r.status === 'Em rota').length;
+        document.getElementById('kpiConcluidas').textContent = base.filter(r => r.status === 'Concluída').length;
+        document.getElementById('kpiAtrasadas').textContent = atrasAll.length;
 
-      // Ensure active broker matches sector filter
-      const availableBrokers = getFilteredBrokers();
-      if (availableBrokers.length > 0) {
-        const exists = availableBrokers.some(b => b.id === currentBrokerId);
-        if (!exists) {
-          currentBrokerId = availableBrokers[0].id;
+        document.getElementById('fTipo').value = filtroTipo;
+        document.getElementById('fStatus').value = filtroStatus;
+
+        // Placas na rua
+        const naRua = getPlacasNaRua();
+        document.getElementById('streetCountBadge').textContent = naRua.length;
+        const sGrid = document.getElementById('streetGrid');
+        const sEmpty = document.getElementById('streetEmpty');
+        if (naRua.length === 0) {
+          sGrid.innerHTML = '';
+          sEmpty.classList.remove('hidden');
+        } else {
+          sEmpty.classList.add('hidden');
+          sGrid.innerHTML = naRua.map(p =>
+            '<div class="street-card">' +
+              '<div>' +
+                '<strong style="color:var(--blue-dark);font-size:0.9rem;">' + escapeHtml(p.codigoImovel || p.protocolo) + '</strong>' +
+                '<div class="row-main" style="font-size:0.86rem;margin-top:3px;">' + escapeHtml(p.endereco) + '</div>' +
+                '<div class="row-sub">' + escapeHtml(p.bairro) + ' • ' + escapeHtml(p.corretor) + '</div>' +
+              '</div>' +
+              (hasActiveRetirada(p.id)
+                ? '<span class="badge badge-ret" style="justify-content:center;">Retirada já agendada</span>'
+                : '<button type="button" class="btn-yellow btn-sm" style="width:100%;" data-action="agendar-retirada" data-id="' + escapeHtml(p.id) + '">Agendar Retirada</button>') +
+            '</div>'
+          ).join('');
+        }
+
+        // Tabela
+        const list = getFiltered();
+        const tbody = document.getElementById('managerTableBody');
+        const empty = document.getElementById('managerEmpty');
+
+        if (list.length === 0) {
+          tbody.innerHTML = '';
+          empty.classList.remove('hidden');
+        } else {
+          empty.classList.add('hidden');
+          tbody.innerHTML = list.map(r => {
+            const atr = isAtrasada(r);
+            const hi = highlightId && r.id === highlightId;
+            const tipoBadge = r.tipo === 'Colocação'
+              ? '<span class="badge badge-col">Colocação</span>'
+              : '<span class="badge badge-ret">Retirada</span>';
+
+            const canScheduleRet = r.tipo === 'Colocação' && r.status === 'Concluída' && !hasActiveRetirada(r.id);
+
+            const delUi = pendingDeleteId === r.id
+              ? '<span class="inline-confirm">Excluir? ' +
+                  '<button type="button" class="btn-danger-solid btn-sm" data-action="confirm-del" data-id="' + escapeHtml(r.id) + '">Sim</button>' +
+                  '<button type="button" class="btn-light btn-sm" data-action="cancel-del" data-id="' + escapeHtml(r.id) + '">Não</button>' +
+                '</span>'
+              : '<button type="button" class="btn-danger btn-sm" data-action="ask-del" data-id="' + escapeHtml(r.id) + '">Excluir</button>';
+
+            return (
+              '<tr data-id="' + escapeHtml(r.id) + '" class="' + (hi ? 'highlight-row' : '') + '">' +
+                '<td data-label="Protocolo / Data">' +
+                  '<div class="row-main">' + escapeHtml(r.protocolo || r.id) + '</div>' +
+                  '<div class="row-sub">' + escapeHtml(formatBR(r.data)) + '</div>' +
+                  (atr ? '<span class="badge badge-atr" style="margin-top:3px;">Atrasada</span>' : '') +
+                '</td>' +
+                '<td data-label="Tipo">' + tipoBadge + '<div class="row-sub">' + escapeHtml(r.tipoPlaca || '') + '</div></td>' +
+                '<td data-label="Imóvel / Endereço / Bairro">' +
+                  (r.codigoImovel ? '<div class="row-main" style="color:var(--blue-dark);">' + escapeHtml(r.codigoImovel) + '</div>' : '') +
+                  '<div>' + escapeHtml(r.endereco) + '</div>' +
+                  '<div class="row-sub"><strong>' + escapeHtml(r.bairro) + '</strong></div>' +
+                '</td>' +
+                '<td data-label="Corretor / Obs">' +
+                  '<div class="row-main">' + escapeHtml(r.corretor) + '</div>' +
+                  (r.observacoes ? '<div class="row-sub">' + escapeHtml(r.observacoes) + '</div>' : '') +
+                '</td>' +
+                '<td data-label="Status">' +
+                  '<select class="status-select ' + statusClass(r.status) + '" data-action="change-status" data-id="' + escapeHtml(r.id) + '">' +
+                    '<option value="Pendente"' + (r.status === 'Pendente' ? ' selected' : '') + '>Pendente</option>' +
+                    '<option value="Em rota"' + (r.status === 'Em rota' ? ' selected' : '') + '>Em rota</option>' +
+                    '<option value="Concluída"' + (r.status === 'Concluída' ? ' selected' : '') + '>Concluída</option>' +
+                    '<option value="Cancelada"' + (r.status === 'Cancelada' ? ' selected' : '') + '>Cancelada</option>' +
+                  '</select>' +
+                '</td>' +
+                '<td data-label="Ações">' +
+                  '<div class="row-actions">' +
+                    '<button type="button" class="btn-light btn-sm" data-action="editar" data-id="' + escapeHtml(r.id) + '">Editar</button>' +
+                    (canScheduleRet ? '<button type="button" class="btn-yellow btn-sm" data-action="agendar-retirada" data-id="' + escapeHtml(r.id) + '">Agendar Retirada</button>' : '') +
+                    delUi +
+                  '</div>' +
+                '</td>' +
+              '</tr>'
+            );
+          }).join('');
+        }
+
+        if (highlightId) setTimeout(() => { highlightId = null; }, 3100);
+      }
+
+      // ========== CRUD GESTOR ==========
+      function openItemModal(item) {
+        document.getElementById('mError').classList.remove('show');
+        document.getElementById('modalItemTitle').textContent = item ? 'Editar Placa' : 'Nova Placa';
+        document.getElementById('mId').value = item ? item.id : '';
+        document.getElementById('mTipo').value = item ? item.tipo : 'Colocação';
+        document.getElementById('mStatus').value = item ? item.status : 'Pendente';
+        document.getElementById('mData').value = item ? (item.data || todayStr()) : todayStr();
+        document.getElementById('mTipoPlaca').value = item ? (item.tipoPlaca || 'Padrão') : 'Padrão';
+        document.getElementById('mCorretor').value = item ? (item.corretor || '') : '';
+        document.getElementById('mCodigoImovel').value = item ? (item.codigoImovel || '') : '';
+        document.getElementById('mEndereco').value = item ? (item.endereco || '') : '';
+        document.getElementById('mBairro').value = item ? (item.bairro || '') : '';
+        document.getElementById('mObservacoes').value = item ? (item.observacoes || '') : '';
+        document.getElementById('modalItem').classList.add('open');
+      }
+
+      async function saveItemModal() {
+        const err = document.getElementById('mError');
+        err.classList.remove('show');
+        const id = document.getElementById('mId').value.trim();
+        const payload = {
+          tipo: document.getElementById('mTipo').value,
+          status: document.getElementById('mStatus').value,
+          data: document.getElementById('mData').value.trim(),
+          tipoPlaca: document.getElementById('mTipoPlaca').value,
+          corretor: document.getElementById('mCorretor').value.trim(),
+          codigoImovel: document.getElementById('mCodigoImovel').value.trim(),
+          endereco: document.getElementById('mEndereco').value.trim(),
+          bairro: document.getElementById('mBairro').value.trim(),
+          observacoes: document.getElementById('mObservacoes').value.trim()
+        };
+
+        if (!payload.data || !payload.corretor || !payload.endereco || !payload.bairro) {
+          err.textContent = 'Preencha Data, Corretor, Endereço e Bairro.';
+          err.classList.add('show');
+          return;
+        }
+
+        try {
+          if (isConnected()) {
+            if (id) {
+              const res = await apiCall({ action: 'atualizar', token: gestorToken, placa: Object.assign({ id }, payload) });
+              if (!res || !res.ok) throw new Error((res && res.error) || 'Erro ao atualizar.');
+              const idx = placas.findIndex(r => r.id === id);
+              if (idx !== -1) placas[idx] = res.placa || Object.assign(placas[idx], payload);
+              highlightId = id;
+            } else {
+              const res = await apiCall({ action: 'criar', placa: payload });
+              if (!res || !res.ok) throw new Error((res && res.error) || 'Erro ao criar.');
+              placas.unshift(res.placa);
+              highlightId = res.placa.id;
+            }
+          } else {
+            const now = new Date().toISOString();
+            if (id) {
+              const idx = placas.findIndex(r => r.id === id);
+              if (idx !== -1) placas[idx] = Object.assign(placas[idx], payload, { atualizadoEm: now });
+              highlightId = id;
+            } else {
+              const novo = Object.assign({
+                id: gerarId(), protocolo: gerarProtocolo(), criadoEm: now, atualizadoEm: now, origemId: '', retiradaAgendadaId: ''
+              }, payload);
+              placas.unshift(novo);
+              highlightId = novo.id;
+            }
+            saveLocalData();
+          }
+
+          semanaAtual = getMondayStr(payload.data);
+          document.getElementById('modalItem').classList.remove('open');
+          renderManager();
+          showToast(id ? 'Placa atualizada!' : 'Placa criada!', 'success');
+        } catch (e) {
+          err.textContent = e.message || 'Erro ao salvar.';
+          err.classList.add('show');
         }
       }
 
-      renderCurrentView();
-    }
-
-    function getFilteredBrokers() {
-      const list = Object.values(BROKERS_DATA);
-      if (currentSector === 'todos') return list;
-      return list.filter(b => b.sector === currentSector);
-    }
-
-    // UPDATE SELECT DROPDOWN
-    function updateBrokerSelectOptions() {
-      const select = document.getElementById('brokerSelect');
-      select.innerHTML = '';
-      
-      const list = getFilteredBrokers();
-      list.forEach(b => {
-        const opt = document.createElement('option');
-        opt.value = b.id;
-        opt.textContent = `${b.name} (${b.sectorLabel}) - Nota: ${b.finalScore}`;
-        if (b.id === currentBrokerId) opt.selected = true;
-        select.appendChild(opt);
-      });
-    }
-
-    function onBrokerSelectChange(val) {
-      currentBrokerId = val;
-      renderCurrentView();
-    }
-
-    // SWITCH VIEWS
-    function switchView(viewName) {
-      currentView = viewName;
-      const tabDash = document.getElementById('tab-dashboard');
-      const tabCons = document.getElementById('tab-consolidado');
-      const viewDash = document.getElementById('view-dashboard');
-      const viewCons = document.getElementById('view-consolidado');
-
-      if (viewName === 'dashboard') {
-        tabDash.className = 'px-3 py-1.5 rounded-lg text-white bg-blue-600 shadow-sm transition-all flex items-center gap-1.5';
-        tabCons.className = 'px-3 py-1.5 rounded-lg text-slate-400 hover:text-white transition-all flex items-center gap-1.5';
-        viewDash.classList.remove('hidden');
-        viewCons.classList.add('hidden');
-        renderDashboard();
-      } else {
-        tabCons.className = 'px-3 py-1.5 rounded-lg text-white bg-blue-600 shadow-sm transition-all flex items-center gap-1.5';
-        tabDash.className = 'px-3 py-1.5 rounded-lg text-slate-400 hover:text-white transition-all flex items-center gap-1.5';
-        viewCons.classList.remove('hidden');
-        viewDash.classList.add('hidden');
-        renderConsolidatedGrid();
-      }
-    }
-
-    function renderCurrentView() {
-      if (currentView === 'dashboard') {
-        renderDashboard();
-      } else {
-        renderConsolidatedGrid();
-      }
-    }
-
-    // RENDER INDIVIDUAL DASHBOARD
-    function renderDashboard() {
-      const broker = BROKERS_DATA[currentBrokerId];
-      if (!broker) return;
-
-      // Update Hero Card
-      document.getElementById('corretor-avatar').innerText = broker.avatar;
-      document.getElementById('corretor-nome').innerText = broker.name;
-      document.getElementById('corretor-setor-badge').innerText = `Setor: ${broker.sectorLabel}`;
-      document.getElementById('corretor-resumo').innerText = broker.resumo;
-      document.getElementById('corretor-nota-final').innerText = broker.finalScore;
-      
-      const statusLabel = document.getElementById('corretor-status-label');
-      if (broker.finalScore >= 4.0) {
-        statusLabel.innerText = 'Desempenho Excelente (Alta Performance)';
-        statusLabel.className = 'text-[10px] text-emerald-400 font-bold uppercase tracking-wider';
-      } else if (broker.finalScore >= 3.0) {
-        statusLabel.innerText = 'Desempenho Adequado (Na Meta)';
-        statusLabel.className = 'text-[10px] text-cyan-400 font-bold uppercase tracking-wider';
-      } else {
-        statusLabel.innerText = 'Desempenho Crítico (Em Desenvolvimento)';
-        statusLabel.className = 'text-[10px] text-rose-400 font-bold uppercase tracking-wider';
+      function openRetiradaModal(origemId) {
+        const orig = placas.find(r => r.id === origemId);
+        if (!orig) return;
+        document.getElementById('rOrigemId').value = origemId;
+        document.getElementById('rInfo').textContent = 'Retirada para: ' + orig.endereco + ' (' + orig.bairro + ')';
+        document.getElementById('rData').value = todayStr();
+        document.getElementById('rObservacoes').value = 'Retirada referente ao protocolo ' + (orig.protocolo || orig.id);
+        document.getElementById('modalRetirada').classList.add('open');
       }
 
-      // Strengths & Bottleneck
-      const sortedKeys = Object.keys(broker.scores).sort((a,b) => broker.scores[b] - broker.scores[a]);
-      const topKey = sortedKeys[0];
-      const botKey = sortedKeys[sortedKeys.length - 1];
+      async function saveRetiradaModal() {
+        const origemId = document.getElementById('rOrigemId').value;
+        const data = document.getElementById('rData').value.trim();
+        const observacoes = document.getElementById('rObservacoes').value.trim();
+        if (!data) { showToast('Informe a data prevista.', 'error'); return; }
 
-      const topComp = COMPETENCIES.find(c => c.key === topKey);
-      const botComp = COMPETENCIES.find(c => c.key === botKey);
+        try {
+          if (isConnected()) {
+            const res = await apiCall({ action: 'agendar_retirada', token: gestorToken, origemId, data, observacoes });
+            if (!res || !res.ok) throw new Error((res && res.error) || 'Erro ao agendar.');
+            if (res.placa) { placas.unshift(res.placa); highlightId = res.placa.id; }
+            if (res.origem) {
+              const idx = placas.findIndex(r => r.id === res.origem.id);
+              if (idx !== -1) placas[idx] = res.origem;
+            }
+          } else {
+            const orig = placas.find(r => r.id === origemId);
+            if (!orig) return;
+            const now = new Date().toISOString();
+            const novo = {
+              id: gerarId(), protocolo: gerarProtocolo(), tipo: 'Retirada', status: 'Pendente',
+              data, corretor: orig.corretor, codigoImovel: orig.codigoImovel || '',
+              endereco: orig.endereco, bairro: orig.bairro, tipoPlaca: orig.tipoPlaca || 'Padrão',
+              observacoes, criadoEm: now, atualizadoEm: now, origemId, retiradaAgendadaId: ''
+            };
+            orig.retiradaAgendadaId = novo.id;
+            orig.atualizadoEm = now;
+            placas.unshift(novo);
+            highlightId = novo.id;
+            saveLocalData();
+          }
 
-      document.getElementById('corretor-ponto-forte').innerText = `${topComp.label.substring(3)} (Nota ${broker.scores[topKey].toFixed(1)})`;
-      document.getElementById('corretor-gargalo-principal').innerText = `${botComp.label.substring(3)} (Nota ${broker.scores[botKey].toFixed(1)})`;
-
-      // Render GAPs Action Plan
-      renderGapsPlan(broker);
-
-      // Render Table Scorecard
-      renderScorecardTable(broker);
-
-      // Render Radar Chart
-      renderRadarChart(broker);
-    }
-
-    // RENDER GAPs PLAN
-    function renderGapsPlan(broker) {
-      const container = document.getElementById('gaps-container');
-      container.innerHTML = '';
-
-      broker.gaps.forEach((gap, idx) => {
-        const gapEl = document.createElement('div');
-        gapEl.className = 'bg-slate-900/90 p-4 rounded-xl border border-slate-800 space-y-3';
-        
-        gapEl.innerHTML = `
-          <div class="flex items-center justify-between">
-            <div class="flex items-center gap-2">
-              <span class="w-6 h-6 rounded-md bg-rose-500/20 text-rose-400 text-xs font-bold flex items-center justify-center">#${idx+1}</span>
-              <h4 class="text-sm font-bold text-white">${gap.axis}</h4>
-            </div>
-            <span class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/30">
-              Nota ${gap.score.toFixed(1)} / 5.0
-            </span>
-          </div>
-
-          <p class="text-xs text-slate-300 bg-slate-950/50 p-2.5 rounded-lg border border-slate-800">
-            <b class="text-rose-400">Diagnóstico de Causa Raiz:</b> ${gap.causa}
-          </p>
-
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
-            <div class="bg-blue-950/20 p-2.5 rounded-lg border border-blue-900/30">
-              <span class="text-[10px] font-bold text-blue-400 uppercase tracking-wider block mb-1">Ação Prática (Meta 30 dias)</span>
-              <p class="text-xs text-slate-300">${gap.plano30}</p>
-            </div>
-            <div class="bg-indigo-950/20 p-2.5 rounded-lg border border-indigo-900/30">
-              <span class="text-[10px] font-bold text-indigo-400 uppercase tracking-wider block mb-1">Ação Prática (Meta 45 dias)</span>
-              <p class="text-xs text-slate-300">${gap.plano45}</p>
-            </div>
-          </div>
-
-          <div class="flex items-center justify-between text-[11px] text-slate-400 pt-1">
-            <span>Métrica de Acompanhamento: <b class="text-slate-200">${gap.metric}</b></span>
-            <span class="text-emerald-400 font-semibold flex items-center gap-1">
-              <i class="fa-solid fa-clock-rotate-left text-[10px]"></i> Plano Ativo
-            </span>
-          </div>
-        `;
-
-        container.appendChild(gapEl);
-      });
-    }
-
-    // RENDER DETAILED TABLE
-    function renderScorecardTable(broker) {
-      const tbody = document.getElementById('table-scorecard-body');
-      tbody.innerHTML = '';
-
-      COMPETENCIES.forEach(comp => {
-        const score = broker.scores[comp.key];
-        const waText = broker.whatsapp[comp.key] || 'Não mensurado diretamente pelo painel.';
-        const gestorText = broker.gestor[comp.key] || 'Sem observações adicionais.';
-
-        const isGood = score >= 3.0;
-        const statusBadge = isGood 
-          ? `<span class="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-bold text-[11px]">Na Meta</span>`
-          : `<span class="px-2 py-0.5 rounded-full bg-rose-500/10 text-rose-400 border border-rose-500/20 font-bold text-[11px]">Abaixo (GAP)</span>`;
-
-        const tr = document.createElement('tr');
-        tr.className = 'hover:bg-slate-800/30 transition-colors';
-        tr.innerHTML = `
-          <td class="p-3 font-semibold text-white">${comp.label}</td>
-          <td class="p-3 text-center">
-            <span class="text-sm font-extrabold ${isGood ? 'text-emerald-400' : 'text-rose-400'}">${score.toFixed(1)}</span>
-          </td>
-          <td class="p-3 text-slate-300 leading-relaxed">${waText}</td>
-          <td class="p-3 text-slate-300 leading-relaxed">${gestorText}</td>
-          <td class="p-3 text-center">${statusBadge}</td>
-        `;
-
-        tbody.appendChild(tr);
-      });
-    }
-
-    // RADAR CHART RENDER
-    function renderRadarChart(broker) {
-      const ctx = document.getElementById('hexRadarChart').getContext('2d');
-      const showBenchmark = document.getElementById('toggleBenchmark').checked;
-
-      const labels = COMPETENCIES.map(c => c.label.substring(3));
-      const dataValues = COMPETENCIES.map(c => broker.scores[c.key]);
-      const benchmarkValues = [3.0, 3.0, 3.0, 3.0, 3.0, 3.0];
-
-      if (chartInstance) {
-        chartInstance.destroy();
-      }
-
-      const datasets = [
-        {
-          label: `${broker.name} (Desempenho)`,
-          data: dataValues,
-          backgroundColor: 'rgba(6, 182, 212, 0.25)',
-          borderColor: '#06b6d4',
-          borderWidth: 2.5,
-          pointBackgroundColor: '#06b6d4',
-          pointBorderColor: '#ffffff',
-          pointHoverBackgroundColor: '#ffffff',
-          pointHoverBorderColor: '#06b6d4',
-          pointRadius: 4
+          semanaAtual = getMondayStr(data);
+          document.getElementById('modalRetirada').classList.remove('open');
+          renderManager();
+          showToast('Retirada agendada!', 'success');
+        } catch (e) {
+          showToast(e.message || 'Erro ao agendar retirada.', 'error');
         }
-      ];
+      }
 
-      if (showBenchmark) {
-        datasets.push({
-          label: 'Meta Média da Casa (3.0)',
-          data: benchmarkValues,
-          backgroundColor: 'rgba(245, 158, 11, 0.08)',
-          borderColor: '#f59e0b',
-          borderWidth: 2,
-          borderDash: [5, 5],
-          pointBackgroundColor: '#f59e0b',
-          pointRadius: 2
+      async function handleTableClick(e) {
+        const btn = e.target.closest('button[data-action]');
+        if (!btn) return;
+        const act = btn.getAttribute('data-action');
+        const id = btn.getAttribute('data-id');
+        const item = placas.find(r => r.id === id);
+        if (!item) return;
+
+        if (act === 'editar') openItemModal(item);
+        else if (act === 'agendar-retirada') openRetiradaModal(id);
+        else if (act === 'ask-del') { pendingDeleteId = id; renderManager(); }
+        else if (act === 'cancel-del') { pendingDeleteId = null; renderManager(); }
+        else if (act === 'confirm-del') {
+          pendingDeleteId = null;
+          try {
+            if (isConnected()) {
+              const res = await apiCall({ action: 'excluir', token: gestorToken, id });
+              if (!res || !res.ok) throw new Error((res && res.error) || 'Erro ao excluir.');
+            }
+            placas = placas.filter(r => r.id !== id);
+            if (!isConnected()) saveLocalData();
+            renderManager();
+            showToast('Registro excluído.', 'success');
+          } catch (err) { showToast(err.message || 'Erro ao excluir.', 'error'); }
+        }
+      }
+
+      async function handleStatusChange(e) {
+        const sel = e.target.closest('select[data-action="change-status"]');
+        if (!sel) return;
+        const id = sel.getAttribute('data-id');
+        const status = sel.value;
+        const item = placas.find(r => r.id === id);
+        if (!item) return;
+        try {
+          if (isConnected()) {
+            const res = await apiCall({ action: 'status', token: gestorToken, id, status });
+            if (!res || !res.ok) throw new Error((res && res.error) || 'Erro ao mudar status.');
+            if (res.placa) Object.assign(item, res.placa);
+            else item.status = status;
+          } else {
+            item.status = status;
+            item.atualizadoEm = new Date().toISOString();
+            saveLocalData();
+          }
+          highlightId = id;
+          renderManager();
+          showToast('Status atualizado!', 'success');
+        } catch (err) {
+          showToast(err.message || 'Erro ao mudar status.', 'error');
+          renderManager();
+        }
+      }
+
+      // ========== EXPORTAÇÃO ==========
+      function downloadFile(content, filename, mime) {
+        const blob = new Blob([content], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = filename;
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      function exportCSV() {
+        const headers = ['Protocolo', 'Tipo', 'Status', 'Data', 'Corretor', 'Código Imóvel', 'Endereço', 'Bairro', 'Tipo Placa', 'Observações'];
+        const rows = [headers.join(';')];
+        placas.forEach(r => {
+          const cols = [
+            r.protocolo || '', r.tipo || '', r.status || '', formatBR(r.data),
+            r.corretor || '', r.codigoImovel || '', r.endereco || '', r.bairro || '',
+            r.tipoPlaca || '', String(r.observacoes || '').replace(/\r?\n/g, ' ')
+          ].map(v => '"' + String(v).replace(/"/g, '""') + '"');
+          rows.push(cols.join(';'));
+        });
+        downloadFile('\uFEFF' + rows.join('\r\n'), 'controle-placas-' + todayStr() + '.csv', 'text/csv;charset=utf-8;');
+        showToast('CSV exportado!', 'success');
+      }
+
+      function exportJSON() {
+        downloadFile(JSON.stringify({ versao: 4, empresaNome, placas }, null, 2), 'backup-placas-' + todayStr() + '.json', 'application/json;charset=utf-8;');
+        showToast('Backup JSON exportado!', 'success');
+      }
+
+      // ========== ORDEM DE ROTA (A4) ==========
+      function renderPrintSheet() {
+        const orient = document.getElementById('pOrient').value;
+        document.getElementById('dynamicPrintPageStyle').textContent = '@page { size: A4 ' + orient + '; margin: 10mm; }';
+        const sheet = document.getElementById('printReportSheet');
+        sheet.classList.toggle('portrait', orient === 'portrait');
+
+        const scope = document.getElementById('pScope').value;
+        const showSig = document.getElementById('pSig').checked;
+        let list = [];
+        let desc = '';
+
+        if (scope === 'semana_pend_rota') {
+          desc = 'Semana ' + formatWeekRange(semanaAtual) + ' (Pendentes / Em rota)';
+          list = placas.filter(r => inCurrentWeek(r) && (r.status === 'Pendente' || r.status === 'Em rota'));
+        } else if (scope === 'semana_ativas') {
+          desc = 'Semana ' + formatWeekRange(semanaAtual) + ' (Todas exceto canceladas)';
+          list = placas.filter(r => inCurrentWeek(r) && r.status !== 'Cancelada');
+        } else {
+          desc = 'Todas as pendentes / em rota';
+          list = placas.filter(r => r.status === 'Pendente' || r.status === 'Em rota');
+        }
+
+        const sortBairroEnd = (a, b) => {
+          const cb = String(a.bairro || '').localeCompare(String(b.bairro || ''), 'pt-BR');
+          return cb !== 0 ? cb : String(a.endereco || '').localeCompare(String(b.endereco || ''), 'pt-BR');
+        };
+        const cols = list.filter(r => r.tipo === 'Colocação').sort(sortBairroEnd);
+        const rets = list.filter(r => r.tipo === 'Retirada').sort(sortBairroEnd);
+
+        const makeSec = (title, arr) => {
+          if (arr.length === 0) return '';
+          const rows = arr.map((r, i) =>
+            '<tr>' +
+              '<td style="text-align:center;font-weight:700;">' + (i + 1) + '</td>' +
+              '<td><strong>' + escapeHtml(r.bairro) + '</strong></td>' +
+              '<td><strong>' + escapeHtml(r.endereco) + '</strong>' + (r.codigoImovel ? ' [' + escapeHtml(r.codigoImovel) + ']' : '') + (r.observacoes ? '<div style="font-size:10px;color:#475569;">Obs.: ' + escapeHtml(r.observacoes) + '</div>' : '') + '</td>' +
+              '<td>' + escapeHtml(r.tipoPlaca || '') + '<div style="font-size:10px;color:#475569;">' + escapeHtml(r.corretor) + '</div></td>' +
+              '<td>' + escapeHtml(formatBR(r.data)) + '<div style="font-size:10px;color:#475569;">' + escapeHtml(r.protocolo || '') + '</div></td>' +
+              (showSig ? '<td><div class="sig-box"></div></td>' : '') +
+            '</tr>'
+          ).join('');
+          return '<div class="sheet-section-title">' + title + ' (' + arr.length + ')</div>' +
+            '<table class="sheet-table"><thead><tr><th style="width:28px;">#</th><th>Bairro</th><th>Endereço / Imóvel</th><th>Placa / Corretor</th><th>Data / Protocolo</th>' +
+            (showSig ? '<th>Visto / Assinatura / Horário</th>' : '') + '</tr></thead><tbody>' + rows + '</tbody></table>';
+        };
+
+        const logoHtml = empresaLogo ? '<img src="' + escapeHtml(empresaLogo) + '" alt="Logo" />' : DEFAULT_LOGO_SVG;
+        sheet.innerHTML =
+          '<div class="sheet-head">' +
+            '<div class="sheet-brand">' +
+              '<div class="sheet-logo">' + logoHtml + '</div>' +
+              '<div><div class="sheet-title">ORDEM DE ROTA — PLACAS</div><div class="sheet-sub"><strong>' + escapeHtml(empresaNome) + '</strong> • ' + escapeHtml(desc) + '</div></div>' +
+            '</div>' +
+            '<div class="sheet-meta"><div>Emitido em ' + escapeHtml(formatBR(todayStr())) + '</div><div>Total: <strong>' + list.length + '</strong></div></div>' +
+          '</div>' +
+          (list.length === 0 ? '<p style="text-align:center;padding:24px;color:#475569;">Nenhum item neste escopo.</p>' : makeSec('Colocações', cols) + makeSec('Retiradas', rets)) +
+          '<div class="sheet-footer"><span>Responsável: ________________________________</span><span>Data: ____/____/______</span></div>';
+      }
+
+      function executePrint() {
+        const banner = document.getElementById('printBlockedBanner');
+        banner.classList.add('hidden');
+        let fired = false;
+        const onBefore = () => { fired = true; if (printTimerId) clearTimeout(printTimerId); banner.classList.add('hidden'); };
+        window.addEventListener('beforeprint', onBefore, { once: true });
+        if (printTimerId) clearTimeout(printTimerId);
+        printTimerId = setTimeout(() => {
+          window.removeEventListener('beforeprint', onBefore);
+          if (!fired) banner.classList.remove('hidden');
+        }, 600);
+        try { window.print(); } catch (e) { banner.classList.remove('hidden'); }
+      }
+
+      function standaloneRouteHtml() {
+        const orient = document.getElementById('pOrient').value;
+        return '<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8" /><title>Ordem de Rota</title>' +
+          '<style>@page{size:A4 ' + orient + ';margin:10mm;}*{box-sizing:border-box;margin:0;padding:0;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;}' +
+          'body{font-family:Arial,sans-serif;padding:18px;color:#0F172A;background:#fff;}' +
+          '.sheet-head{display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #FACC15;padding-bottom:10px;margin-bottom:12px;}' +
+          '.sheet-brand{display:flex;align-items:center;gap:12px;}.sheet-logo{width:48px;height:48px;}.sheet-logo img,.sheet-logo svg{width:100%;height:100%;object-fit:contain;}' +
+          '.sheet-title{font-size:18px;font-weight:800;color:#0B3C74;}.sheet-sub{font-size:12px;color:#475569;}.sheet-meta{text-align:right;font-size:12px;}' +
+          '.sheet-section-title{background:#0B3C74;color:#fff;padding:6px 10px;margin-top:12px;font-size:12px;font-weight:800;border-left:5px solid #FACC15;}' +
+          '.sheet-table{width:100%;border-collapse:collapse;font-size:12px;}.sheet-table th{background:#DBEAFE;color:#0B3C74;padding:6px;border:1px solid #94A3B8;text-align:left;}' +
+          '.sheet-table td{padding:6px;border:1px solid #CBD5E1;vertical-align:top;}.sig-box{height:22px;border-bottom:1px dashed #64748B;min-width:100px;}' +
+          '.sheet-footer{margin-top:18px;display:flex;justify-content:space-between;font-size:12px;}' +
+          '@media print{.no-print{display:none!important;}}</style></head><body>' +
+          '<button class="no-print" onclick="window.print()" style="margin-bottom:12px;padding:8px 14px;background:#FACC15;border:none;border-radius:6px;font-weight:700;cursor:pointer;">Imprimir / Salvar PDF</button>' +
+          document.getElementById('printReportSheet').innerHTML + '</body></html>';
+      }
+
+      // ========== CONFIGURAÇÕES ==========
+      function copyLink(text, label) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => showToast(label + ' copiado!', 'success')).catch(() => fallbackCopy(text, label));
+        } else {
+          fallbackCopy(text, label);
+        }
+      }
+      function fallbackCopy(text, label) {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text; document.body.appendChild(ta); ta.select();
+          document.execCommand('copy'); document.body.removeChild(ta);
+          showToast(label + ' copiado!', 'success');
+        } catch (e) { showToast('Não foi possível copiar.', 'error'); }
+      }
+
+      function bindEvents() {
+        document.getElementById('brokerForm').addEventListener('submit', e => { e.preventDefault(); submitBroker(); });
+        document.getElementById('loginForm').addEventListener('submit', e => { e.preventDefault(); doLogin(); });
+        document.getElementById('itemForm').addEventListener('submit', e => { e.preventDefault(); saveItemModal(); });
+        document.getElementById('retForm').addEventListener('submit', e => { e.preventDefault(); saveRetiradaModal(); });
+        document.getElementById('cfgForm').addEventListener('submit', e => { e.preventDefault(); });
+
+        document.getElementById('btnGoManager').addEventListener('click', openManagerArea);
+        document.getElementById('btnGoBroker').addEventListener('click', () => switchView('corretor'));
+        document.getElementById('btnLogout').addEventListener('click', doLogout);
+
+        // Corretor
+        document.getElementById('bTypeColocacao').addEventListener('click', () => setBrokerType('Colocação'));
+        document.getElementById('bTypeRetirada').addEventListener('click', () => setBrokerType('Retirada'));
+        document.getElementById('bData').addEventListener('change', updateBrokerWeekPill);
+        document.getElementById('btnBrokerSubmit').addEventListener('click', submitBroker);
+        document.getElementById('btnBrokerNew').addEventListener('click', resetBrokerForm);
+
+        // Login
+        document.getElementById('btnLoginBack').addEventListener('click', () => switchView('corretor'));
+        document.getElementById('btnLoginSubmit').addEventListener('click', doLogin);
+
+        // Navegação semanal
+        document.getElementById('btnViewWeek').addEventListener('click', () => { periodMode = 'semana'; renderManager(); });
+        document.getElementById('btnViewAll').addEventListener('click', () => { periodMode = 'todas'; renderManager(); });
+        document.getElementById('btnPrevWeek').addEventListener('click', () => { periodMode = 'semana'; semanaAtual = addDaysStr(semanaAtual, -7); renderManager(); });
+        document.getElementById('btnNextWeek').addEventListener('click', () => { periodMode = 'semana'; semanaAtual = addDaysStr(semanaAtual, 7); renderManager(); });
+        document.getElementById('btnThisWeek').addEventListener('click', () => { periodMode = 'semana'; semanaAtual = getMondayStr(todayStr()); renderManager(); });
+        document.getElementById('dateJump').addEventListener('change', e => { if (e.target.value) { periodMode = 'semana'; semanaAtual = getMondayStr(e.target.value); renderManager(); } });
+        document.getElementById('btnVerAtrasadas').addEventListener('click', () => { filtroStatus = 'atrasada'; renderManager(); });
+
+        // Gestor ações
+        document.getElementById('btnNewManual').addEventListener('click', () => openItemModal(null));
+        document.getElementById('btnRefresh').addEventListener('click', () => loadFromApi(false));
+        document.getElementById('btnExportCsv').addEventListener('click', exportCSV);
+        document.getElementById('btnExportJson').addEventListener('click', exportJSON);
+        document.getElementById('fTipo').addEventListener('change', e => { filtroTipo = e.target.value; renderManager(); });
+        document.getElementById('fStatus').addEventListener('change', e => { filtroStatus = e.target.value; renderManager(); });
+        document.getElementById('fBusca').addEventListener('input', e => { busca = e.target.value || ''; renderManager(); });
+        document.getElementById('btnClearFilters').addEventListener('click', () => {
+          filtroTipo = 'todos'; filtroStatus = 'todos'; busca = '';
+          document.getElementById('fBusca').value = '';
+          renderManager();
+        });
+        document.getElementById('managerTableBody').addEventListener('click', handleTableClick);
+        document.getElementById('managerTableBody').addEventListener('change', handleStatusChange);
+        document.getElementById('streetGrid').addEventListener('click', handleTableClick);
+        document.getElementById('streetToggle').addEventListener('click', () => {
+          const hidden = document.getElementById('streetBody').classList.toggle('hidden');
+          document.getElementById('streetToggleTxt').textContent = hidden ? 'Mostrar ▼' : 'Ocultar ▲';
+        });
+
+        // Modal Item
+        document.getElementById('btnCloseItem').addEventListener('click', () => document.getElementById('modalItem').classList.remove('open'));
+        document.getElementById('btnCancelItem').addEventListener('click', () => document.getElementById('modalItem').classList.remove('open'));
+        document.getElementById('btnSaveItem').addEventListener('click', saveItemModal);
+
+        // Modal Retirada
+        document.getElementById('btnCloseRet').addEventListener('click', () => document.getElementById('modalRetirada').classList.remove('open'));
+        document.getElementById('btnCancelRet').addEventListener('click', () => document.getElementById('modalRetirada').classList.remove('open'));
+        document.getElementById('btnSaveRet').addEventListener('click', saveRetiradaModal);
+
+        // Modal Print
+        document.getElementById('btnOpenPrint').addEventListener('click', () => {
+          document.getElementById('printBlockedBanner').classList.add('hidden');
+          renderPrintSheet();
+          document.getElementById('modalPrint').classList.add('open');
+        });
+        document.getElementById('btnClosePrint').addEventListener('click', () => document.getElementById('modalPrint').classList.remove('open'));
+        document.getElementById('btnPrintClose').addEventListener('click', () => document.getElementById('modalPrint').classList.remove('open'));
+        ['pScope', 'pOrient', 'pSig'].forEach(id => document.getElementById(id).addEventListener('change', renderPrintSheet));
+        document.getElementById('btnPrintNow').addEventListener('click', executePrint);
+        document.getElementById('btnPrintOpenTab').addEventListener('click', () => {
+          const blob = new Blob([standaloneRouteHtml()], { type: 'text/html;charset=utf-8' });
+          window.open(URL.createObjectURL(blob), '_blank');
+        });
+        document.getElementById('btnPrintDownload').addEventListener('click', () => {
+          downloadFile(standaloneRouteHtml(), 'ordem-rota-' + todayStr() + '.html', 'text/html;charset=utf-8;');
+          showToast('HTML da rota baixado!', 'success');
+        });
+
+        // Modal Config
+        let pendingLogo = empresaLogo;
+        const previewCfgLogo = logoSrc => {
+          const el = document.getElementById('cfgLogoPreview');
+          if (!el) return;
+          if (logoSrc) el.innerHTML = '<img src="' + escapeHtml(logoSrc) + '" alt="Logo" />';
+          else el.innerHTML = DEFAULT_LOGO_SVG;
+        };
+
+        const openCfg = () => {
+          pendingLogo = empresaLogo;
+          document.getElementById('cfgEmpresa').value = empresaNome;
+          document.getElementById('cfgApiOverride').value = apiOverride;
+          document.getElementById('cfgConnStatus').textContent = CONFIG_APP.API_URL
+            ? 'API_URL ativa via código (CONFIG_APP.API_URL)'
+            : (apiOverride ? 'API_URL temporária ativa neste navegador' : 'Modo Local de Teste (sem API_URL)');
+          document.getElementById('pingResult').textContent = '';
+          document.getElementById('cfgLogoInfo').textContent = '';
+          previewCfgLogo(pendingLogo);
+          document.getElementById('modalConfig').classList.add('open');
+        };
+        document.getElementById('btnHeaderConfig').addEventListener('click', openCfg);
+        document.getElementById('btnBannerConfig').addEventListener('click', openCfg);
+        document.getElementById('btnCloseConfig').addEventListener('click', () => document.getElementById('modalConfig').classList.remove('open'));
+        document.getElementById('btnCancelConfig').addEventListener('click', () => document.getElementById('modalConfig').classList.remove('open'));
+        document.getElementById('btnClearOverride').addEventListener('click', () => {
+          document.getElementById('cfgApiOverride').value = '';
+          apiOverride = '';
+          saveConfigStorage();
+          renderBranding();
+          showToast('URL temporária removida.');
+        });
+
+        document.getElementById('btnCfgUpload').addEventListener('click', () => document.getElementById('cfgLogoFile').click());
+        document.getElementById('cfgLogoFile').addEventListener('change', e => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const infoEl = document.getElementById('cfgLogoInfo');
+          const reader = new FileReader();
+          reader.onload = ev => {
+            if (file.type === 'image/svg+xml') {
+              const svgUrl = String(ev.target.result || '');
+              if (svgUrl.length > 42000) {
+                infoEl.textContent = 'Arquivo SVG muito grande. Use um SVG menor ou PNG/JPG.';
+                showToast('Logo muito grande para salvar na planilha.', 'error');
+                return;
+              }
+              pendingLogo = svgUrl;
+              previewCfgLogo(pendingLogo);
+              infoEl.textContent = 'Logo SVG carregada (' + Math.round(svgUrl.length / 1024) + ' KB). Clique em Salvar Configurações.';
+              return;
+            }
+
+            const img = new Image();
+            img.onload = () => {
+              const maxW = 240;
+              let w = img.width, h = img.height;
+              if (w > maxW) { h = Math.round(h * (maxW / w)); w = maxW; }
+              const canvas = document.createElement('canvas');
+              canvas.width = w;
+              canvas.height = h;
+              const ctx = canvas.getContext('2d');
+              ctx.drawImage(img, 0, 0, w, h);
+
+              let dataUrl = canvas.toDataURL('image/png');
+              if (dataUrl.length > 38000) {
+                ctx.fillStyle = '#FFFFFF';
+                ctx.fillRect(0, 0, w, h);
+                ctx.drawImage(img, 0, 0, w, h);
+                let quality = 0.85;
+                while (dataUrl.length > 38000 && quality >= 0.4) {
+                  dataUrl = canvas.toDataURL('image/jpeg', quality);
+                  quality -= 0.1;
+                }
+              }
+
+              if (dataUrl.length > 42000) {
+                infoEl.textContent = 'Imagem muito grande mesmo comprimida. Tente uma logo mais simples.';
+                showToast('Logo muito grande. Use uma imagem menor.', 'error');
+                return;
+              }
+
+              pendingLogo = dataUrl;
+              previewCfgLogo(pendingLogo);
+              infoEl.textContent = 'Logo pronta (' + Math.round(dataUrl.length / 1024) + ' KB). Clique em Salvar Configurações.';
+            };
+            img.onerror = () => {
+              infoEl.textContent = 'Não foi possível ler a imagem selecionada.';
+              showToast('Arquivo de imagem inválido.', 'error');
+            };
+            img.src = ev.target.result;
+          };
+          reader.onerror = () => showToast('Erro ao ler o arquivo da logo.', 'error');
+          reader.readAsDataURL(file);
+          e.target.value = '';
+        });
+
+        document.getElementById('btnCfgResetLogo').addEventListener('click', () => {
+          pendingLogo = CONFIG_APP.EMPRESA_LOGO_PADRAO || '';
+          previewCfgLogo(pendingLogo);
+          document.getElementById('cfgLogoInfo').textContent = 'Logo padrão restaurada. Clique em Salvar Configurações.';
+        });
+
+        document.getElementById('btnTestPing').addEventListener('click', async () => {
+          const resultEl = document.getElementById('pingResult');
+          const testUrl = String(document.getElementById('cfgApiOverride').value || CONFIG_APP.API_URL || '').trim();
+          if (!testUrl) {
+            resultEl.style.color = '#991B1B';
+            resultEl.textContent = 'Informe uma URL /exec antes de testar.';
+            return;
+          }
+          const btn = document.getElementById('btnTestPing');
+          btn.disabled = true;
+          resultEl.style.color = '#0B3C74';
+          resultEl.textContent = 'Testando conexão...';
+          try {
+            const resp = await fetch(testUrl, {
+              method: 'POST',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              redirect: 'follow',
+              body: JSON.stringify({ action: 'ping' })
+            });
+            const txt = await resp.text();
+            const data = JSON.parse(txt);
+            if (data && data.ok) {
+              resultEl.style.color = '#166534';
+              resultEl.textContent = 'Conexão OK! ' + (data.mensagem || 'Apps Script respondeu corretamente.');
+            } else {
+              resultEl.style.color = '#991B1B';
+              resultEl.textContent = 'Resposta inesperada: ' + ((data && (data.error || data.erro)) || 'verifique a implantação.');
+            }
+          } catch (err) {
+            resultEl.style.color = '#991B1B';
+            resultEl.textContent = 'Falha ao conectar. Confira se a URL termina em /exec e está publicada como "Qualquer pessoa".';
+          } finally {
+            btn.disabled = false;
+          }
+        });
+
+        const getBaseUrl = () => {
+          try {
+            const u = new URL(window.location.href);
+            u.search = '';
+            u.hash = '';
+            return u.toString();
+          } catch (err) {
+            return String(window.location.href || '').split('?')[0].split('#')[0];
+          }
+        };
+
+        document.getElementById('btnCopyBroker').addEventListener('click', () => {
+          copyLink(getBaseUrl(), 'Link do Formulário do Corretor');
+        });
+
+        document.getElementById('btnCopyManager').addEventListener('click', () => {
+          copyLink(getBaseUrl() + '?modo=gestor', 'Link do Painel do Gestor');
+        });
+
+        document.getElementById('btnSaveConfig').addEventListener('click', async () => {
+          const novoNome = document.getElementById('cfgEmpresa').value.trim() || CONFIG_APP.EMPRESA_NOME_PADRAO;
+          const novoOverride = document.getElementById('cfgApiOverride').value.trim();
+          const btn = document.getElementById('btnSaveConfig');
+          btn.disabled = true;
+
+          try {
+            empresaNome = novoNome;
+            empresaLogo = pendingLogo;
+            apiOverride = novoOverride;
+            saveConfigStorage();
+
+            if (isConnected() && gestorToken) {
+              const res = await apiCall({
+                action: 'salvar_config',
+                token: gestorToken,
+                config: { empresaNome, empresaLogo }
+              });
+              if (!res || !res.ok) {
+                showToast('Salvo localmente, mas falhou na planilha: ' + ((res && (res.error || res.erro)) || 'verifique a API.'), 'error');
+              } else {
+                showToast('Configurações salvas na planilha!', 'success');
+              }
+            } else {
+              showToast('Configurações salvas neste navegador!', 'success');
+            }
+
+            renderBranding();
+            document.getElementById('modalConfig').classList.remove('open');
+          } catch (err) {
+            showToast(err.message || 'Erro ao salvar configurações.', 'error');
+          } finally {
+            btn.disabled = false;
+          }
+        });
+
+        // Fechar modais clicando fora ou pressionando ESC
+        ['modalItem', 'modalRetirada', 'modalPrint', 'modalConfig'].forEach(id => {
+          const overlay = document.getElementById(id);
+          if (!overlay) return;
+          overlay.addEventListener('click', e => {
+            if (e.target === overlay) overlay.classList.remove('open');
+          });
+        });
+
+        document.addEventListener('keydown', e => {
+          if (e.key !== 'Escape') return;
+          ['modalConfig', 'modalPrint', 'modalRetirada', 'modalItem'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.classList.remove('open');
+          });
         });
       }
 
-      chartInstance = new Chart(ctx, {
-        type: 'radar',
-        data: { labels, datasets },
-        options: {
-          responsive: true,
-          maintainAspectRatio: true,
-          scales: {
-            r: {
-              min: 0,
-              max: 5,
-              ticks: {
-                stepSize: 1,
-                color: '#94a3b8',
-                backdropColor: 'transparent',
-                font: { size: 10 }
-              },
-              grid: {
-                color: 'rgba(255, 255, 255, 0.08)'
-              },
-              angleLines: {
-                color: 'rgba(255, 255, 255, 0.15)'
-              },
-              pointLabels: {
-                color: '#f8fafc',
-                font: {
-                  size: 11,
-                  weight: '600'
-                }
-              }
-            }
-          },
-          plugins: {
-            legend: {
-              display: false
-            },
-            tooltip: {
-              backgroundColor: '#0f172a',
-              titleColor: '#f8fafc',
-              bodyColor: '#cbd5e1',
-              borderColor: 'rgba(255, 255, 255, 0.1)',
-              borderWidth: 1,
-              padding: 10
-            }
+      async function loadPublicConfig() {
+        if (!isConnected()) return;
+        try {
+          const res = await apiCall({ action: 'public_config' });
+          if (res && res.ok && res.config) {
+            if (res.config.empresaNome) empresaNome = res.config.empresaNome;
+            if (typeof res.config.empresaLogo === 'string') empresaLogo = res.config.empresaLogo;
+            renderBranding();
           }
-        }
-      });
-    }
-
-    function updateRadarChart() {
-      const broker = BROKERS_DATA[currentBrokerId];
-      if (broker) renderRadarChart(broker);
-    }
-
-    // RENDER CONSOLIDATED GRID VIEW
-    function renderConsolidatedGrid() {
-      const grid = document.getElementById('consolidated-grid');
-      grid.innerHTML = '';
-
-      let list = getFilteredBrokers();
-      const sortVal = document.getElementById('sortConsolidado').value;
-
-      if (sortVal === 'nota-desc') {
-        list.sort((a,b) => b.finalScore - a.finalScore);
-      } else if (sortVal === 'nota-asc') {
-        list.sort((a,b) => a.finalScore - b.finalScore);
-      } else if (sortVal === 'nome') {
-        list.sort((a,b) => a.name.localeCompare(b.name));
+        } catch (err) { /* mantém configuração local se a API não responder */ }
       }
 
-      list.forEach(broker => {
-        const card = document.createElement('div');
-        card.className = 'glass-card p-5 rounded-2xl glass-card-hover flex flex-col justify-between space-y-4';
+      function init() {
+        storageOk = testStorage();
+        loadConfigStorage();
+        loadLocalData();
 
-        const sortedKeys = Object.keys(broker.scores).sort((a,b) => broker.scores[b] - broker.scores[a]);
-        const topKey = sortedKeys[0];
-        const botKey = sortedKeys[sortedKeys.length - 1];
+        const bData = document.getElementById('bData');
+        if (bData && !bData.value) bData.value = todayStr();
+        const dateJump = document.getElementById('dateJump');
+        if (dateJump && !dateJump.value) dateJump.value = todayStr();
 
-        const topComp = COMPETENCIES.find(c => c.key === topKey);
-        const botComp = COMPETENCIES.find(c => c.key === botKey);
+        if (storageOk) {
+          try {
+            const ultimo = window.localStorage.getItem(KEY_BROKER) || '';
+            if (ultimo) document.getElementById('bCorretor').value = ultimo;
+          } catch (err) { /* ignora */ }
+        }
 
-        card.innerHTML = `
-          <div>
-            <div class="flex items-center justify-between mb-3">
-              <div class="flex items-center gap-3">
-                <span class="text-2xl">${broker.avatar}</span>
-                <div>
-                  <h3 class="text-base font-extrabold text-white">${broker.name}</h3>
-                  <span class="text-[10px] text-blue-400 bg-blue-500/10 border border-blue-500/20 px-2 py-0.5 rounded-full font-semibold">
-                    ${broker.sectorLabel}
-                  </span>
-                </div>
-              </div>
-              <div class="text-right">
-                <span class="text-2xl font-black text-cyan-400 block">${broker.finalScore}</span>
-                <span class="text-[10px] text-slate-400">Nota Final</span>
-              </div>
-            </div>
+        updateBrokerWeekPill();
+        renderBranding();
+        bindEvents();
 
-            <!-- Mini Axes Scores Bar -->
-            <div class="space-y-1.5 my-4 bg-slate-950/50 p-3 rounded-xl border border-slate-800">
-              ${COMPETENCIES.map(c => {
-                const val = broker.scores[c.key];
-                const pct = (val / 5) * 100;
-                const color = val >= 3.0 ? 'bg-emerald-500' : 'bg-rose-500';
-                return `
-                  <div class="flex items-center justify-between text-[10px]">
-                    <span class="text-slate-400 truncate max-w-[150px]">${c.label.substring(3)}</span>
-                    <div class="flex items-center gap-2">
-                      <div class="w-16 h-1.5 bg-slate-800 rounded-full overflow-hidden">
-                        <div class="h-full ${color}" style="width: ${pct}%"></div>
-                      </div>
-                      <span class="font-bold ${val >= 3.0 ? 'text-emerald-400' : 'text-rose-400'} w-4 text-right">${val.toFixed(1)}</span>
-                    </div>
-                  </div>
-                `;
-              }).join('')}
-            </div>
+        if (isConnected()) {
+          loadPublicConfig();
+        }
 
-            <div class="space-y-2 text-xs">
-              <div class="flex items-center gap-2 text-emerald-400">
-                <i class="fa-solid fa-circle-check text-[10px]"></i>
-                <span class="truncate">Forte: <b>${topComp.label.substring(3)}</b></span>
-              </div>
-              <div class="flex items-center gap-2 text-rose-400">
-                <i class="fa-solid fa-circle-exclamation text-[10px]"></i>
-                <span class="truncate">GAP: <b>${botComp.label.substring(3)}</b></span>
-              </div>
-            </div>
-          </div>
+        let modo = '';
+        try {
+          modo = new URLSearchParams(window.location.search).get('modo') || '';
+        } catch (err) { /* ignora */ }
 
-          <button onclick="selectAndNavigateBroker('${broker.id}')" class="w-full mt-4 py-2 bg-slate-900 hover:bg-blue-600 text-slate-300 hover:text-white rounded-xl text-xs font-semibold transition-all border border-slate-800 hover:border-blue-500 flex items-center justify-center gap-2">
-            <span>Ver Raio-X Detalhado</span>
-            <i class="fa-solid fa-arrow-right text-[10px]"></i>
-          </button>
-        `;
+        if (modo.toLowerCase() === 'gestor') openManagerArea();
+        else switchView('corretor');
+      }
 
-        grid.appendChild(card);
-      });
-    }
-
-    function selectAndNavigateBroker(id) {
-      currentBrokerId = id;
-      document.getElementById('brokerSelect').value = id;
-      switchView('dashboard');
-    }
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+      } else {
+        init();
+      }
+    })();
   </script>
 </body>
 </html>
